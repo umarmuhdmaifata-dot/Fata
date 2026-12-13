@@ -1,12 +1,16 @@
 {
-  "name": "omniflow-fullstack",
+  "name": "fata-production",
   "version": "1.0.0",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
   "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
     "express": "^4.21.1",
-    "sqlite3": "^5.1.7"
+    "express-rate-limit": "^7.4.1",
+    "helmet": "^8.0.0",
+    "pg": "^8.13.1"
   }
 }
