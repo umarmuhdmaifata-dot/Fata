@@ -1,1 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fata — Global Pay, Identity & Commerce</title>
+  <style>
+    :root {
+      --bg: #f6f7fb; --surface: #ffffff; --surface-2: #f0f2f8;
+      --text: #0f172a; --muted: #64748b; --primary: #be123c;
+      --primary-hover: #9f1239; --primary-soft: #ffe4e6;
+      --success: #15803d; --warning: #b45309; --danger: #b91c1c;
+      --border: #e2e8f0; --radius: 16px; --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    body.dark {
+      --bg: #0b0f19; --surface: #131a2a; --surface-2: #1c253b;
+      --text: #f8fafc; --muted: #94a3b8; --primary: #f43f5e;
+      --primary-hover: #e11d48; --primary-soft: rgba(244, 63, 94, 0.16);
+      --border: #243049; --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
 
+    .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .auth-card { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 26px; box-shadow: var(--shadow); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+    .tab-btn { flex: 1; padding: 9px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-weight: 700; cursor: pointer; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .app-shell { display: none; min-height: 100vh; }
+    .sidebar {
+      width: 260px; background: var(--surface); border-right: 1px solid var(--border);
+      padding: 18px 14px; display: flex; flex-direction: column; gap: 6px;
+      position: fixed; top: 0; bottom: 0; left: 0; z-index: 40; transition: transform 0.25s;
+    }
+    .brand { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px 14px; }
+    .brand-logo { font-size: 1.35rem; font-weight: 800; color: var(--primary); }
+    .nav-section { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: var(--muted); padding: 10px 12px 4px; }
+    .nav-btn { width: 100%; border: none; background: transparent; color: var(--text); padding: 10px 12px; border-radius: 11px; display: flex; font-weight: 600; cursor: pointer; text-align: left; }
+    .nav-btn:hover { background: var(--surface-2); }
+    .nav-btn.active { background: var(--primary); color: #fff; }
+
+    .main-wrap { flex: 1; margin-left: 260px; display: flex; flex-direction: column; min-width: 0; }
+    .topbar { position: sticky; top: 0; z-index: 30; background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 22px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .menu-toggle { display: none; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+    .content { padding: 22px; max-width: 1120px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+    .wallet-card { background: linear-gradient(135deg, var(--primary), #4c0519); color: #fff; border: none; }
+    .wallet-balance { font-size: 1.9rem; font-weight: 800; margin: 8px 0 14px; }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    label { font-size: 0.85rem; font-weight: 700; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 0.9rem; }
+
+    .option-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .option-box { border: 1.5px solid var(--border); background: var(--surface-2); padding: 11px; border-radius: 12px; cursor: pointer; text-align: left; }
+    .option-box.selected { border-color: var(--primary); background: var(--primary-soft); }
+    .option-box .price { font-weight: 800; color: var(--primary); }
+    .option-box .title { font-weight: 700; font-size: 0.88rem; }
+    .option-box .desc { font-size: 0.75rem; color: var(--muted); }
+
+    .consent-row { display: flex; align-items: flex-start; gap: 10px; padding: 11px; border-radius: 11px; background: var(--surface-2); margin-bottom: 12px; font-size: 0.84rem; }
+    .consent-row input[type="checkbox"] { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--primary); }
+
+    .btn { border: none; border-radius: 11px; padding: 11px 16px; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-light { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-white { background: #fff; color: var(--primary); }
+    .btn-outline-white { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.35); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 11px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+    .badge-ok { background: rgba(21, 128, 61, 0.14); color: var(--success); }
+    .badge-warn { background: rgba(180, 83, 9, 0.15); color: var(--warning); }
+    .badge-err { background: rgba(185, 28, 28, 0.15); color: var(--danger); }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; z-index: 90; padding: 16px; }
+    .modal-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 22px; max-width: 420px; width: 100%; }
+
+    .toast { position: fixed; bottom: 18px; right: 18px; background: var(--text); color: var(--bg); padding: 11px 15px; border-radius: 11px; font-weight: 600; display: none; z-index: 100; }
+
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-wrap { margin-left: 0; }
+      .menu-toggle { display: inline-flex; }
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-wrap" id="authWrap">
+    <div class="auth-card">
+      <div style="font-size:1.45rem;font-weight:800;color:var(--primary);margin-bottom:4px;">Fata</div>
+      <div style="color:var(--muted);font-size:0.84rem;margin-bottom:16px;">Sign in or create a Fata account</div>
+
+      <div class="tabs">
+        <button class="tab-btn active" id="tabLogin" onclick="setAuthTab('login')">Login</button>
+        <button class="tab-btn" id="tabRegister" onclick="setAuthTab('register')">Register</button>
+      </div>
+
+      <div id="loginForm">
+        <div class="form-group"><label>Email</label><input id="loginEmail" type="email" placeholder="you@example.com" /></div>
+        <div class="form-group"><label>Password</label><input id="loginPass" type="password" placeholder="Your password" /></div>
+        <button class="btn btn-primary" style="width:100%;" onclick="login()">Sign In</button>
+      </div>
+
+      <div id="registerForm" style="display:none;">
+        <div class="form-group"><label>Full Name</label><input id="regName" type="text" placeholder="Full name" /></div>
+        <div class="form-group"><label>Email</label><input id="regEmail" type="email" placeholder="you@example.com" /></div>
+        <div class="form-group"><label>Password (8+ chars)</label><input id="regPass" type="password" placeholder="Strong password" /></div>
+        <div class="form-group"><label>Transaction PIN (4–6 digits)</label><input id="regPin" type="password" maxlength="6" placeholder="e.g. 4829" /></div>
+        <button class="btn btn-primary" style="width:100%;" onclick="registerUser()">Create Fata Account</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell" id="appShell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <span class="brand-logo">Fata</span>
+        <span style="font-size:0.74rem;color:var(--muted);font-weight:700;">PROD</span>
+      </div>
+      <button class="nav-btn active" data-view="dashboard" onclick="switchView('dashboard', this)">Dashboard</button>
+      <button class="nav-btn" data-view="transactions" onclick="switchView('transactions', this)">Transactions</button>
+      <div class="nav-section">Telecoms & Vouchers</div>
+      <button class="nav-btn" data-view="telecom" onclick="switchView('telecom', this)">Data, Airtime & Cash</button>
+      <button class="nav-btn" data-view="voucher" onclick="switchView('voucher', this)">Gift / Wallet PINs</button>
+      <div class="nav-section">ID & Registry</div>
+      <button class="nav-btn" data-view="verify" onclick="switchView('verify', this)">Verify & Validation</button>
+      <button class="nav-btn" data-view="clearance" onclick="switchView('clearance', this)">IPE & Personalization</button>
+      <button class="nav-btn" data-view="registry" onclick="switchView('registry', this)">Modify, Enroll & CAC</button>
+      <div class="nav-section">Commerce & Developer</div>
+      <button class="nav-btn" data-view="market" onclick="switchView('market', this)">Marketplace</button>
+      <button class="nav-btn" data-view="developer" onclick="switchView('developer', this)">API Key</button>
+      <button class="nav-btn" onclick="logout()" style="margin-top:auto;color:var(--danger);">Logout</button>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+          <div>
+            <strong id="pageTitle">Dashboard</strong>
+            <div id="userSubtitle" style="font-size:0.78rem;color:var(--muted);"></div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <select id="currencySelect" onchange="state.currency=this.value;renderAll();" style="width:auto;padding:7px 10px;">
+            <option value="NGN">₦ NGN</option>
+            <option value="USD">$ USD</option>
+            <option value="EUR">€ EUR</option>
+            <option value="GBP">£ GBP</option>
+          </select>
+          <button class="btn btn-light" onclick="document.body.classList.toggle('dark')" style="padding:7px 11px;">Theme</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <section id="view-dashboard" class="view">
+          <div class="grid-2">
+            <div class="card wallet-card">
+              <div style="font-size:0.84rem;opacity:0.9;">Fata Wallet Balance</div>
+              <div class="wallet-balance" id="walletDisplay">₦0.00</div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button class="btn btn-white" onclick="creditWalletPrompt()">Credit Wallet</button>
+                <button class="btn btn-outline-white" onclick="withdrawPrompt()">Withdraw</button>
+              </div>
+            </div>
+            <div class="card">
+              <div style="font-size:0.78rem;color:var(--muted);font-weight:700;">DAILY SPENDING LIMIT</div>
+              <h3 style="margin-top:6px;" id="limitDisplay">₦0.00 / ₦500,000.00</h3>
+              <p style="color:var(--muted);font-size:0.86rem;margin-top:8px;">
+                Backed by PostgreSQL transactions, idempotency keys, and instant refunds on eligible failed or rejected items.
+              </p>
+            </div>
+          </div>
+
+          <div class="card">
+            <strong style="display:block;margin-bottom:10px;">Recent Transactions</strong>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead><tr><th>Service</th><th>Ref</th><th>Amount</th><th>Status</th><th>Receipt</th></tr></thead>
+                <tbody id="recentTxBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-telecom" class="view" style="display:none;">
+          <div class="card">
+            <h3 style="margin-bottom:12px;">Data, Airtime & Airtime-to-Cash</h3>
+            <div class="option-grid" id="telecomGrid">
+              <div class="option-box selected" data-mode="data" onclick="selectBox(this,'telecomGrid');state.telecomMode='data'"><div class="title">Data Topup</div><div class="desc">Wallet debit</div></div>
+              <div class="option-box" data-mode="airtime" onclick="selectBox(this,'telecomGrid');state.telecomMode='airtime'"><div class="title">Airtime Topup</div><div class="desc">Wallet debit</div></div>
+              <div class="option-box" data-mode="cash" onclick="selectBox(this,'telecomGrid');state.telecomMode='cash'"><div class="title">Airtime to Cash</div><div class="desc">Wallet credit</div></div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group"><label>Network / Carrier</label><input id="tcNet" type="text" placeholder="e.g. MTN, Airtel, Glo" /></div>
+              <div class="form-group"><label>Phone Number</label><input id="tcPhone" type="text" placeholder="Phone number" /></div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group"><label>Amount (NGN)</label><input id="tcAmt" type="number" min="50" placeholder="Amount in NGN" /></div>
+              <div class="form-group"><label>Transaction PIN</label><input id="tcPin" type="password" placeholder="Transaction PIN" /></div>
+            </div>
+            <button class="btn btn-primary" onclick="submitTelecom()">Submit</button>
+          </div>
+        </section>
+
+        <section id="view-voucher" class="view" style="display:none;">
+          <div class="grid-2">
+            <div class="card">
+              <h3 style="margin-bottom:10px;">Create Fata Gift PIN</h3>
+              <div class="form-group"><label>Amount (NGN, min 50)</label><input id="pinAmt" type="number" min="50" placeholder="500" /></div>
+              <div class="form-group"><label>Transaction PIN</label><input id="genSecPin" type="password" placeholder="Transaction PIN" /></div>
+              <button class="btn btn-primary" onclick="createVoucher()">Generate PIN</button>
+              <div id="createdPinOut" style="margin-top:10px;font-weight:700;color:var(--primary);word-break:break-all;"></div>
+            </div>
+            <div class="card">
+              <h3 style="margin-bottom:10px;">Redeem Fata PIN</h3>
+              <div class="form-group"><label>PIN Code</label><input id="redeemCode" type="text" placeholder="FATA-..." /></div>
+              <button class="btn btn-light" onclick="redeemVoucher()">Redeem</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-verify" class="view" style="display:none;">
+          <div class="card">
+            <h3 style="margin-bottom:12px;">Identity Lookup & Validation</h3>
+            <div class="option-grid" id="verifyGrid">
+              <div class="option-box selected" data-cost="170" data-name="Identity Lookup" onclick="selectBox(this,'verifyGrid')"><div class="price">₦170.00</div><div class="title">Lookup</div></div>
+              <div class="option-box" data-cost="1500" data-name="Record Validation" onclick="selectBox(this,'verifyGrid')"><div class="price">₦1,500.00</div><div class="title">Validation</div></div>
+            </div>
+            <div class="option-grid" id="slipGrid">
+              <div class="option-box selected" data-add="0" data-slip="Standard" onclick="selectBox(this,'slipGrid')"><div class="price">+₦0.00</div><div class="title">Standard / No Slip</div></div>
+              <div class="option-box" data-add="150" data-slip="Premium Slip" onclick="selectBox(this,'slipGrid')"><div class="price">+₦150.00</div><div class="title">Premium Slip</div></div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group"><label>ID / Tracking Number</label><input id="verId" type="text" placeholder="Enter ID or Tracking number" /></div>
+              <div class="form-group"><label>Transaction PIN</label><input id="verPin" type="password" placeholder="Transaction PIN" /></div>
+            </div>
+            <div class="consent-row">
+              <input type="checkbox" id="verConsent" />
+              <span>I confirm explicit consent from the record owner to process this request.</span>
+            </div>
+            <button class="btn btn-primary" onclick="runService('#verifyGrid','verId','verPin','verConsent','Completed',true)">Submit</button>
+          </div>
+        </section>
+
+        <section id="view-clearance" class="view" style="display:none;">
+          <div class="card">
+            <h3 style="margin-bottom:12px;">IPE Clearance & Personalization</h3>
+            <div class="option-grid" id="clearGrid">
+              <div class="option-box selected" data-cost="300" data-name="Personalization Check" onclick="selectBox(this,'clearGrid')"><div class="price">₦300.00</div><div class="title">Personalization</div></div>
+              <div class="option-box" data-cost="850" data-name="IPE Clearance" onclick="selectBox(this,'clearGrid')"><div class="price">₦850.00</div><div class="title">IPE Clearance</div></div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group"><label>Tracking ID</label><input id="clrTrack" type="text" placeholder="Enter Tracking ID" /></div>
+              <div class="form-group"><label>Transaction PIN</label><input id="clrPin" type="password" placeholder="Transaction PIN" /></div>
+            </div>
+            <div class="consent-row">
+              <input type="checkbox" id="clrConsent" />
+              <span>I confirm explicit authorization from the applicant.</span>
+            </div>
+            <button class="btn btn-primary" onclick="runService('#clearGrid','clrTrack','clrPin','clrConsent','Processing',false)">Submit</button>
+          </div>
+        </section>
+
+        <section id="view-registry" class="view" style="display:none;">
+          <div class="card">
+            <h3 style="margin-bottom:12px;">Modifications, Enrollments & Filings</h3>
+            <div class="option-grid" id="regGrid">
+              <div class="option-box selected" data-cost="4500" data-name="Data Modification" onclick="selectBox(this,'regGrid')"><div class="price">₦4,500.00</div><div class="title">Modification</div></div>
+              <div class="option-box" data-cost="15000" data-name="Suspended NIN Reactivation" onclick="selectBox(this,'regGrid')"><div class="price">₦15,000.00</div><div class="title">Suspended NIN</div></div>
+              <div class="option-box" data-cost="20000" data-name="Birth Attestation" onclick="selectBox(this,'regGrid')"><div class="price">₦20,000.00</div><div class="title">Attestation</div></div>
+              <div class="option-box" data-cost="26000" data-name="Business Registration" onclick="selectBox(this,'regGrid')"><div class="price">₦26,000.00</div><div class="title">Business Filing</div></div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group"><label>Applicant / Business Details</label><input id="regApplicant" type="text" placeholder="Name and key details" /></div>
+              <div class="form-group"><label>Transaction PIN</label><input id="regSecPin" type="password" placeholder="Transaction PIN" /></div>
+            </div>
+            <div class="consent-row">
+              <input type="checkbox" id="regConsent" />
+              <span>I confirm explicit consent and accuracy of submitted information.</span>
+            </div>
+            <button class="btn btn-primary" onclick="runService('#regGrid','regApplicant','regSecPin','regConsent','Processing',false)">Submit Request</button>
+          </div>
+        </section>
+
+        <section id="view-market" class="view" style="display:none;">
+          <div class="grid-2">
+            <div class="card">
+              <h3 style="margin-bottom:10px;">Publish Advert</h3>
+              <div class="form-group"><label>Title</label><input id="adTitle" type="text" placeholder="Item or service title" /></div>
+              <div class="form-group"><label>Price (NGN)</label><input id="adPrice" type="number" min="100" placeholder="1000" /></div>
+              <button class="btn btn-primary" onclick="postAdvert()">Publish</button>
+            </div>
+            <div class="card">
+              <h3 style="margin-bottom:10px;">Fata Marketplace</h3>
+              <div id="adList" style="display:flex;flex-direction:column;gap:10px;"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-transactions" class="view" style="display:none;">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+              <h3>All Fata Transactions</h3>
+              <input id="txFilter" type="text" placeholder="Search ref or service..." oninput="renderTransactions()" style="max-width:260px;" />
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead><tr><th>Service</th><th>Details</th><th>Ref</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="allTxBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-developer" class="view" style="display:none;">
+          <div class="card">
+            <h3 style="margin-bottom:10px;">API Key Identifier</h3>
+            <p style="color:var(--muted);font-size:0.86rem;">Full API secret is shown once at registration. Key prefix on file: <code id="apiPrefixBox">-</code></p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="receiptModal" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-card">
+      <h3 style="margin-bottom:12px;">Fata Receipt</h3>
+      <div id="receiptBody" style="font-size:0.9rem;line-height:1.7;"></div>
+      <div style="display:flex;gap:10px;margin-top:16px;">
+        <button class="btn btn-primary" onclick="window.print()">Print / Save PDF</button>
+        <button class="btn btn-light" onclick="document.getElementById('receiptModal').style.display='none'">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const RATES = { NGN: 1, USD: 1 / 1600, EUR: 1 / 1730, GBP: 1 / 2020 };
+    const SYM = { NGN: '₦', USD: '$', EUR: '€', GBP: '£' };
+
+    const state = {
+      token: localStorage.getItem('fata_jwt') || '',
+      currency: 'NGN',
+      telecomMode: 'data',
+      user: null,
+      transactions: [],
+      adverts: []
+    };
+
+    function fmt(ngn) {
+      const v = Number(ngn || 0) * RATES[state.currency];
+      return `${SYM[state.currency]}${v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function newIdempotencyKey() {
+      return (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._t);
+      window._t = setTimeout(() => { el.style.display = 'none'; }, 3000);
+    }
+
+    async function api(url, method = 'GET', body = null, extraHeaders = {}) {
+      const headers = { 'Content-Type': 'application/json', ...extraHeaders };
+      if (state.token) headers.Authorization = `Bearer ${state.token}`;
+      const res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    function setAuthTab(tab) {
+      document.getElementById('tabLogin').classList.toggle('active', tab === 'login');
+      document.getElementById('tabRegister').classList.toggle('active', tab === 'register');
+      document.getElementById('loginForm').style.display = tab === 'login' ? 'block' : 'none';
+      document.getElementById('registerForm').style.display = tab === 'register' ? 'block' : 'none';
+    }
+
+    async function login() {
+      try {
+        const data = await api('/api/auth/login', 'POST', {
+          email: document.getElementById('loginEmail').value,
+          password: document.getElementById('loginPass').value
+        });
+        state.token = data.token;
+        localStorage.setItem('fata_jwt', data.token);
+        await loadDashboard();
+      } catch (e) { toast(e.message); }
+    }
+
+    async function registerUser() {
+      try {
+        const data = await api('/api/auth/register', 'POST', {
+          fullName: document.getElementById('regName').value,
+          email: document.getElementById('regEmail').value,
+          password: document.getElementById('regPass').value,
+          pin: document.getElementById('regPin').value
+        });
+        state.token = data.token;
+        localStorage.setItem('fata_jwt', data.token);
+        await loadDashboard();
+        toast('Account created');
+      } catch (e) { toast(e.message); }
+    }
+
+    function logout() {
+      localStorage.removeItem('fata_jwt');
+      state.token = '';
+      document.getElementById('appShell').style.display = 'none';
+      document.getElementById('authWrap').style.display = 'flex';
+    }
+
+    async function loadDashboard() {
+      try {
+        const data = await api('/api/dashboard');
+        state.user = data.user;
+        state.transactions = data.transactions;
+        state.adverts = data.adverts;
+        document.getElementById('authWrap').style.display = 'none';
+        document.getElementById('appShell').style.display = 'flex';
+        renderAll();
+      } catch {
+        logout();
+      }
+    }
+
+    function switchView(view, btn) {
+      document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
+      document.getElementById(`view-${view}`).style.display = 'block';
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.getElementById('pageTitle').textContent = btn ? btn.textContent : 'Fata';
+      document.getElementById('sidebar').classList.remove('open');
+    }
+
+    function selectBox(el, id) {
+      document.querySelectorAll(`#${id} .option-box`).forEach(b => b.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    async function creditWalletPrompt() {
+      const amountNGN = Number(prompt('Credit amount in NGN (min 100):'));
+      if (!amountNGN) return;
+      try {
+        await api('/api/wallet/credit', 'POST', { amountNGN }, { 'x-idempotency-key': newIdempotencyKey() });
+        await loadDashboard();
+        toast(`Credited ${fmt(amountNGN)}`);
+      } catch (e) { toast(e.message); }
+    }
+
+    async function withdrawPrompt() {
+      const amountNGN = Number(prompt('Withdrawal amount in NGN:'));
+      if (!amountNGN) return;
+      const bank = prompt('Bank name:') || '';
+      const account = prompt('Account number:') || '';
+      const pin = prompt('Transaction PIN:') || '';
+      try {
+        await api('/api/wallet/withdraw', 'POST', { amountNGN, bank, account, pin }, { 'x-idempotency-key': newIdempotencyKey() });
+        await loadDashboard();
+        toast('Withdrawal submitted');
+      } catch (e) { toast(e.message); }
+    }
+
+    async function submitTelecom() {
+      try {
+        await api(
+          '/api/telecom',
+          'POST',
+          {
+            mode: state.telecomMode,
+            network: document.getElementById('tcNet').value,
+            phone: document.getElementById('tcPhone').value,
+            amountNGN: Number(document.getElementById('tcAmt').value),
+            pin: document.getElementById('tcPin').value
+          },
+          { 'x-idempotency-key': newIdempotencyKey() }
+        );
+        await loadDashboard();
+        toast('Telecom transaction processed');
+      } catch (e) { toast(e.message); }
+    }
+
+    async function createVoucher() {
+      try {
+        const res = await api('/api/voucher/generate', 'POST', {
+          amountNGN: Number(document.getElementById('pinAmt').value),
+          pin: document.getElementById('genSecPin').value
+        });
+        document.getElementById('createdPinOut').textContent = `PIN: ${res.code} (${fmt(res.amount_ngn)})`;
+        await loadDashboard();
+        toast('PIN created');
+      } catch (e) { toast(e.message); }
+    }
+
+    async function redeemVoucher() {
+      try {
+        const res = await api('/api/voucher/redeem', 'POST', { code: document.getElementById('redeemCode').value });
+        document.getElementById('redeemCode').value = '';
+        await loadDashboard();
+        toast(`Redeemed ${fmt(res.amount_ngn)}`);
+      } catch (e) { toast(e.message); }
+    }
+
+    async function runService(gridSel, inputId, pinId, consentId, initialStatus, withSlip) {
+      try {
+        const consent = document.getElementById(consentId).checked;
+        if (!consent) return toast('Consent is required');
+        const sel = document.querySelector(`${gridSel} .option-box.selected`);
+        let costNGN = Number(sel.dataset.cost);
+        let serviceName = sel.dataset.name;
+        if (withSlip) {
+          const slip = document.querySelector('#slipGrid .option-box.selected');
+          costNGN += Number(slip.dataset.add || 0);
+          serviceName += ` (${slip.dataset.slip})`;
+        }
+        await api(
+          '/api/service/submit',
+          'POST',
+          {
+            serviceName,
+            details: document.getElementById(inputId).value,
+            costNGN,
+            pin: document.getElementById(pinId).value,
+            initialStatus,
+            consent
+          },
+          { 'x-idempotency-key': newIdempotencyKey() }
+        );
+        await loadDashboard();
+        toast(`${serviceName} submitted`);
+      } catch (e) { toast(e.message); }
+    }
+
+    async function refundTxn(ref) {
+      try {
+        await api('/api/transactions/refund', 'POST', { ref });
+        await loadDashboard();
+        toast(`Refunded ${ref}`);
+      } catch (e) { toast(e.message); }
+    }
+
+    async function postAdvert() {
+      try {
+        await api('/api/adverts', 'POST', {
+          title: document.getElementById('adTitle').value,
+          priceNGN: Number(document.getElementById('adPrice').value)
+        });
+        document.getElementById('adTitle').value = '';
+        await loadDashboard();
+        toast('Advert published');
+      } catch (e) { toast(e.message); }
+    }
+
+    async function buyAdvert(id) {
+      const pin = prompt('Transaction PIN:') || '';
+      try {
+        await api('/api/adverts/buy', 'POST', { id, pin }, { 'x-idempotency-key': newIdempotencyKey() });
+        await loadDashboard();
+        toast('Order completed');
+      } catch (e) { toast(e.message); }
+    }
+
+    function openReceipt(ref) {
+      const t = state.transactions.find(x => x.ref === ref);
+      if (!t) return;
+      document.getElementById('receiptBody').innerHTML = `
+        <div><strong>Platform:</strong> Fata</div>
+        <div><strong>Reference:</strong> <code>${t.ref}</code></div>
+        <div><strong>Service:</strong> ${t.service}</div>
+        <div><strong>Details:</strong> ${t.details || '-'}</div>
+        <div><strong>Amount:</strong> ${t.is_credit ? '+' : '-'}${fmt(t.amount_ngn)}</div>
+        <div><strong>Status:</strong> ${t.status}</div>
+        <div><strong>Date:</strong> ${new Date(t.created_at).toLocaleString()}</div>
+      `;
+      document.getElementById('receiptModal').style.display = 'flex';
+    }
+
+    function badge(st) {
+      if (st === 'Completed') return `<span class="badge badge-ok">${st}</span>`;
+      if (st === 'Processing' || st === 'Pending' || st === 'Refunded') return `<span class="badge badge-warn">${st}</span>`;
+      return `<span class="badge badge-err">${st}</span>`;
+    }
+
+    function renderTransactions() {
+      const q = (document.getElementById('txFilter')?.value || '').toLowerCase();
+      document.getElementById('recentTxBody').innerHTML = state.transactions.slice(0, 5).map(t => `
+        <tr>
+          <td><strong>${t.service}</strong></td>
+          <td><code>${t.ref}</code></td>
+          <td>${t.is_credit ? '+' : '-'}${fmt(t.amount_ngn)}</td>
+          <td>${badge(t.status)}</td>
+          <td><button class="btn btn-light" style="padding:5px 9px;font-size:0.78rem;" onclick="openReceipt('${t.ref}')">Receipt</button></td>
+        </tr>
+      `).join('');
+
+      const rows = state.transactions.filter(t => !q || t.ref.toLowerCase().includes(q) || t.service.toLowerCase().includes(q));
+      document.getElementById('allTxBody').innerHTML = rows.map(t => `
+        <tr>
+          <td><strong>${t.service}</strong></td>
+          <td>${t.details || '-'}</td>
+          <td><code>${t.ref}</code></td>
+          <td>${t.is_credit ? '+' : '-'}${fmt(t.amount_ngn)}</td>
+          <td>${badge(t.status)}</td>
+          <td style="display:flex;gap:6px;">
+            <button class="btn btn-light" style="padding:5px 9px;font-size:0.78rem;" onclick="openReceipt('${t.ref}')">Receipt</button>
+            ${!t.is_credit && t.status !== 'Refunded' ? `<button class="btn btn-light" style="padding:5px 9px;font-size:0.78rem;" onclick="refundTxn('${t.ref}')">Refund</button>` : ''}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAll() {
+      if (!state.user) return;
+      document.getElementById('userSubtitle').textContent = `${state.user.full_name} • ${state.user.email}`;
+      document.getElementById('walletDisplay').textContent = fmt(state.user.balance_ngn);
+      document.getElementById('limitDisplay').textContent = `${fmt(state.user.spent_today_ngn)} / ${fmt(state.user.daily_limit_ngn)}`;
+      document.getElementById('apiPrefixBox').textContent = state.user.api_key_prefix || '-';
+      document.getElementById('adList').innerHTML = state.adverts.map(a => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:11px;border:1px solid var(--border);border-radius:11px;">
+          <div><strong>${a.title}</strong><div style="font-size:0.82rem;color:var(--muted);">${fmt(a.price_ngn)}</div></div>
+          <button class="btn btn-primary" style="padding:7px 12px;font-size:0.82rem;" onclick="buyAdvert('${a.id}')">Buy</button>
+        </div>
+      `).join('');
+      renderTransactions();
+    }
+
+    if (state.token) loadDashboard();
+  </script>
+</body>
+</html>
