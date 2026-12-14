@@ -3,177 +3,645 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fata — All-in-One Affordable Super-App</title>
+  <title>Fata — Vibrant & Fast Super-App</title>
   <style>
     :root {
-      --bg: #f6f7fb;
+      --bg-a: #0f172a;
+      --bg-b: #1e1b4b;
       --card: #ffffff;
-      --text: #111827;
-      --muted: #6b7280;
-      --primary: #8f1d2c;
-      --primary-dark: #6e1420;
-      --border: #e5e7eb;
+      --text: #0f172a;
+      --muted: #64748b;
+      --brand: #4f46e5;
+      --brand-2: #06b6d4;
+      --accent: #10b981;
+      --accent-dark: #059669;
+      --warm: #f59e0b;
+      --border: #e2e8f0;
+      --soft: #eef2ff;
       --ok-bg: #ecfdf5;
       --ok-text: #065f46;
-      --soft: #fef2f2;
+      --err-bg: #fef2f2;
+      --err-text: #991b1b;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
-    .wrap { max-width: 780px; margin: 0 auto; padding: 16px; }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    @keyframes floatGlow {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(18px, -14px) scale(1.06); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, var(--bg-a) 0%, var(--bg-b) 55%, #0f766e 135%);
+      color: var(--text);
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Ambient lively background orbs */
+    body::before, body::after {
+      content: "";
+      position: fixed;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 0;
+      filter: blur(55px);
+      opacity: 0.45;
+      animation: floatGlow 9s ease-in-out infinite;
+    }
+    body::before {
+      width: 280px;
+      height: 280px;
+      background: #6366f1;
+      top: -60px;
+      left: -60px;
+    }
+    body::after {
+      width: 300px;
+      height: 300px;
+      background: #10b981;
+      bottom: -80px;
+      right: -70px;
+      animation-delay: 2.5s;
+    }
+
+    /* Auth Shell */
+    .auth-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 22px 14px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 435px;
+      background: rgba(255, 255, 255, 0.98);
+      border-radius: 26px;
+      padding: 28px 22px;
+      box-shadow: 0 25px 65px rgba(2, 6, 23, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.35);
+      animation: fadeUp 0.35s ease-out;
+    }
+
+    .logo-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .logo-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
+      color: #fff;
+      font-weight: 900;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.35);
+    }
+
+    .logo-text {
+      font-size: 26px;
+      font-weight: 850;
+      letter-spacing: -0.5px;
+      color: #0f172a;
+    }
+
+    .logo-text span {
+      background: linear-gradient(90deg, var(--brand), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .auth-title {
+      text-align: center;
+      font-size: 24px;
+      font-weight: 800;
+      margin: 0 0 6px;
+      color: #0f172a;
+    }
+
+    .auth-sub {
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 20px;
+      line-height: 1.45;
+    }
+
+    .google-btn {
+      width: 100%;
+      background: #f8fafc;
+      color: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .google-btn:hover {
+      background: #eef2ff;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+    }
+
+    .g-badge {
+      font-weight: 900;
+      font-size: 16px;
+      background: linear-gradient(45deg, #2563eb, #ef4444, #f59e0b, #10b981);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #94a3b8;
+      font-size: 13px;
+      margin: 18px 0;
+    }
+
+    .divider::before, .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .field { margin-bottom: 13px; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14.5px;
+      color: #0f172a;
+      background: #ffffff;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0 18px;
+      font-size: 13.5px;
+      color: #334155;
+    }
+
+    .check-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--brand);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .link-vivid {
+      color: var(--brand);
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .link-vivid:hover { text-decoration: underline; }
+
+    .primary-btn {
+      width: 100%;
+      background: linear-gradient(135deg, var(--brand), #6366f1);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(79, 70, 229, 0.32);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+      box-shadow: 0 14px 26px rgba(79, 70, 229, 0.4);
+    }
+
+    .primary-btn:active { transform: translateY(0); }
+    .primary-btn:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
+
+    .switch-line {
+      text-align: center;
+      margin-top: 18px;
+      font-size: 14px;
+      color: #475569;
+    }
+
+    .footer-copy {
+      text-align: center;
+      color: rgba(226, 232, 240, 0.85);
+      font-size: 12.5px;
+      margin-top: 18px;
+    }
+
+    /* Dashboard */
+    .dash-wrap {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 16px;
+      position: relative;
+      z-index: 1;
+      animation: fadeUp 0.3s ease-out;
+    }
+
     .topbar {
-      display: flex; justify-content: space-between; align-items: center;
-      background: var(--card); padding: 14px 16px; border-radius: 14px;
-      border: 1px solid var(--border); margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.97);
+      padding: 14px 16px;
+      border-radius: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 12px 30px rgba(2, 6, 23, 0.25);
     }
-    .brand { font-weight: 800; font-size: 19px; color: var(--primary); }
-    .muted { color: var(--muted); font-size: 13px; }
+
     .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 18px; margin-bottom: 14px;
+      background: rgba(255, 255, 255, 0.98);
+      border-radius: 22px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 14px 34px rgba(2, 6, 23, 0.25);
     }
-    .wallet-hero {
-      background: linear-gradient(135deg, var(--primary), #b91c1c);
-      color: #fff; border: none;
+
+    .wallet-box {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 55%, #10b981 130%);
+      color: #fff;
     }
-    .balance { font-size: 32px; font-weight: 800; margin: 8px 0 14px; }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; }
-    button, input {
-      border-radius: 10px; border: 1px solid var(--border);
-      padding: 10px 12px; font-size: 14px;
+
+    .balance {
+      font-size: 33px;
+      font-weight: 850;
+      margin: 8px 0 14px;
+      letter-spacing: -0.5px;
     }
-    input { width: 100%; background: #fff; color: var(--text); }
-    button {
-      cursor: pointer; font-weight: 600; background: var(--primary);
-      color: #fff; border: none;
+
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    .light-btn {
+      background: #ffffff;
+      color: #0f172a;
+      border: none;
+      border-radius: 11px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease;
     }
-    button:hover { background: var(--primary-dark); }
-    button.secondary { background: #fff; color: var(--text); border: 1px solid var(--border); }
-    button.light { background: #fff; color: var(--primary); }
+
+    .light-btn:hover { transform: translateY(-1px); background: #f0f9ff; }
+
+    .sec-btn {
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    .tab-btn { background: #f3f4f6; color: var(--text); border: 1px solid var(--border); padding: 8px 12px; font-size: 13px; }
-    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .tab-btn {
+      background: #f1f5f9;
+      color: #1e293b;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.28);
+    }
+
     .service-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-      gap: 8px; margin-bottom: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
     }
+
     .srv-btn {
-      background: #f9fafb; color: var(--text); border: 1px solid var(--border);
-      padding: 10px; border-radius: 10px; font-size: 12.5px; text-align: left;
+      background: #f8fafc;
+      color: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 12.5px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.16s ease;
     }
-    .srv-btn.active { background: var(--soft); color: var(--primary); border-color: var(--primary); }
+
+    .srv-btn:hover {
+      border-color: var(--brand);
+      transform: translateY(-1px);
+    }
+
+    .srv-btn.active {
+      background: var(--soft);
+      color: var(--brand);
+      border-color: var(--brand);
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.14);
+    }
+
     .opt-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    .opt-btn { background: #f9fafb; color: var(--text); border: 1px solid var(--border); padding: 8px 10px; font-size: 12px; }
-    .opt-btn.active { background: var(--soft); color: var(--primary); border-color: var(--primary); }
-    .field { margin-bottom: 10px; }
-    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
-    .msg { padding: 10px 12px; border-radius: 10px; font-size: 13px; margin-top: 10px; display: none; }
+
+    .opt-btn {
+      background: #f8fafc;
+      color: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .opt-btn.active {
+      background: #ecfdf5;
+      color: var(--accent-dark);
+      border-color: var(--accent);
+    }
+
+    .msg { padding: 10px 12px; border-radius: 11px; font-size: 13px; margin-top: 12px; display: none; }
     .msg.ok { display: block; background: var(--ok-bg); color: var(--ok-text); }
-    .msg.err { display: block; background: #fef2f2; color: #991b1b; }
+    .msg.err { display: block; background: var(--err-bg); color: var(--err-text); }
+
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--border); }
     .hide { display: none; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="topbar">
-      <div>
-        <div class="brand">Fata</div>
-        <div class="muted" id="userSub">Fast, Simple & Affordable Super-App</div>
-      </div>
-      <button class="secondary" id="logoutBtn" onclick="logout()">Logout</button>
-    </div>
 
-    <div class="card" id="authCard">
-      <h3 style="margin-top:0">Sign In or Create Fata Account</h3>
-      <div class="field">
-        <label>Full Name</label>
-        <input id="regName" placeholder="Umar Muhammad" value="Umar Muhammad" />
-      </div>
-      <div class="field">
-        <label>Email</label>
-        <input id="authEmail" type="email" placeholder="umarmuhdfataai@gmail.com" />
-      </div>
-      <div class="field">
-        <label>Password (min 4 chars)</label>
-        <input id="authPass" type="password" placeholder="1234" />
-      </div>
-      <div class="row">
-        <button onclick="login()">Login</button>
-        <button class="secondary" onclick="registerUser()">Register</button>
-      </div>
-      <div id="authMsg" class="msg"></div>
-    </div>
-
-    <div id="appBox" class="hide">
-      <div class="card wallet-hero">
-        <div style="opacity:.9;font-size:13px">Fata Wallet Balance</div>
-        <div class="balance" id="walletBalance">₦0.00</div>
-        <div class="row">
-          <button class="light" onclick="creditWallet()">+ Credit Wallet</button>
-          <button class="light" onclick="loadDashboard()">Refresh</button>
-        </div>
-        <div class="muted" style="color:#ffe4e6;margin-top:10px" id="limitText">Daily Limit: ₦0.00 / ₦500,000.00</div>
+  <!-- AUTH VIEW -->
+  <div class="auth-shell" id="authShell">
+    <div class="auth-card">
+      <div class="logo-box">
+        <div class="logo-mark">F</div>
+        <div class="logo-text">Fata<span>Hub</span></div>
       </div>
 
-      <div class="card">
-        <h3 style="margin:0 0 10px">All Services — Affordable & Instant</h3>
+      <!-- REGISTER MODE -->
+      <div id="registerPanel">
+        <h1 class="auth-title">Create your account</h1>
+        <p class="auth-sub">Join Fata in a minute — fast, vibrant & affordable.</p>
 
-        <div class="tabs">
-          <button type="button" class="tab-btn active" data-cat="identity" onclick="setCategory('identity')">NIN, BVN & Retrieval</button>
-          <button type="button" class="tab-btn" data-cat="exams" onclick="setCategory('exams')">JAMB, WAEC, NECO & Exams</button>
-          <button type="button" class="tab-btn" data-cat="utilities" onclick="setCategory('utilities')">Data, Airtime & Bills</button>
-          <button type="button" class="tab-btn" data-cat="all" onclick="setCategory('all')">All</button>
-        </div>
+        <button type="button" class="google-btn" onclick="quickDemoGoogle()">
+          <span class="g-badge">G</span>
+          <span>Continue with Google</span>
+        </button>
 
-        <div class="service-grid" id="serviceButtons"></div>
+        <div class="divider">or create your account manually</div>
 
-        <div id="optionsWrap" style="display:none">
-          <label>Select Slip / Details Level</label>
-          <div class="opt-grid" id="optionButtons"></div>
+        <div class="field">
+          <label for="regName">Name</label>
+          <input id="regName" type="text" placeholder="Enter your name" />
         </div>
 
         <div class="field">
-          <label id="targetLabel">Target Number / Phone / Reg No</label>
-          <input id="targetValue" placeholder="Enter NIN, BVN, Phone Number, or Reg No" />
+          <label for="regEmail">Email</label>
+          <input id="regEmail" type="email" placeholder="Enter your email" autocomplete="email" />
         </div>
-        <div class="field" id="amountBox" style="display:none">
-          <label>Amount (NGN)</label>
-          <input id="customAmount" type="number" min="50" placeholder="e.g. 500" />
+
+        <div class="field">
+          <label for="regPhone">Phone number</label>
+          <input id="regPhone" type="tel" placeholder="Enter your phone number" />
         </div>
-        <div class="row" style="justify-content:space-between;align-items:center">
-          <span class="muted" id="pricePreview">Fee: ₦0.00</span>
-          <button onclick="executeService()">Pay & Execute</button>
+
+        <div class="field">
+          <label for="regState">State</label>
+          <select id="regState"></select>
         </div>
-        <div id="appMsg" class="msg"></div>
+
+        <div class="field">
+          <label for="regPass">Password</label>
+          <input id="regPass" type="password" placeholder="••••••••" autocomplete="new-password" />
+        </div>
+
+        <div class="field">
+          <label for="regConfirm">Confirm password</label>
+          <input id="regConfirm" type="password" placeholder="••••••••" autocomplete="new-password" />
+        </div>
+
+        <div class="check-row">
+          <input id="agreeTerms" type="checkbox" checked />
+          <span>I agree with the <a class="link-vivid" onclick="showMsg('authMsg', 'Fata Terms: Fast wallet transactions, instant receipts & automatic refunds on failed provider calls.', 'ok')">terms and conditions.</a></span>
+        </div>
+
+        <button type="button" class="primary-btn" id="regSubmitBtn" onclick="registerUser()">Create account</button>
+
+        <div class="switch-line">
+          Already have an account? <a class="link-vivid" onclick="switchAuthMode('login')">Login</a>
+        </div>
       </div>
 
-      <div class="card">
-        <h3 style="margin:0 0 10px">Recent Transactions & Receipts</h3>
-        <div style="overflow-x:auto">
-          <table>
-            <thead>
-              <tr>
-                <th>Service</th>
-                <th>Target</th>
-                <th>Amount</th>
-                <th>Status</th>
-                <th>Receipt / PIN</th>
-              </tr>
-            </thead>
-            <tbody id="txBody"></tbody>
-          </table>
+      <!-- LOGIN MODE -->
+      <div id="loginPanel" class="hide">
+        <h1 class="auth-title">Login to your account</h1>
+        <p class="auth-sub">Enter your email and password to continue.</p>
+
+        <div class="field">
+          <label for="loginEmail">Email</label>
+          <input id="loginEmail" type="email" placeholder="Enter your email address" autocomplete="email" />
         </div>
+
+        <div class="field">
+          <label for="loginPass">Password</label>
+          <input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password" />
+        </div>
+
+        <div class="check-row" style="justify-content:space-between">
+          <label style="display:flex;align-items:center;gap:8px;margin:0;font-weight:500;cursor:pointer">
+            <input id="rememberMe" type="checkbox" checked style="width:16px;height:16px;accent-color:var(--brand)" />
+            <span>Remember me</span>
+          </label>
+          <a class="link-vivid" onclick="showMsg('authMsg', 'Use the email & password you created, or click Create an account.', 'ok')">Forgot password?</a>
+        </div>
+
+        <button type="button" class="primary-btn" id="loginSubmitBtn" onclick="login()">Login</button>
+
+        <div class="divider">or</div>
+
+        <button type="button" class="google-btn" onclick="quickDemoGoogle()">
+          <span class="g-badge">G</span>
+          <span>Continue with Google</span>
+        </button>
+
+        <div class="switch-line">
+          New here? <a class="link-vivid" onclick="switchAuthMode('register')">Create an account</a>
+        </div>
+      </div>
+
+      <div id="authMsg" class="msg"></div>
+    </div>
+
+    <div class="footer-copy">© 2026 Fata. All rights reserved.</div>
+  </div>
+
+  <!-- DASHBOARD VIEW -->
+  <div class="dash-wrap hide" id="appBox">
+    <div class="topbar">
+      <div>
+        <div class="logo-text" style="font-size:21px">Fata<span>Hub</span></div>
+        <div style="font-size:12.5px;color:#64748b" id="userSub">Account</div>
+      </div>
+      <button type="button" class="sec-btn" onclick="logout()">Sign Out</button>
+    </div>
+
+    <div class="card wallet-box">
+      <div style="font-size:13px;opacity:.92">Wallet Balance</div>
+      <div class="balance" id="walletBalance">₦0.00</div>
+      <div class="row">
+        <button type="button" class="light-btn" onclick="creditWallet()">+ Fund Wallet</button>
+        <button type="button" class="light-btn" onclick="loadDashboard()">Refresh</button>
+      </div>
+      <div style="font-size:12.5px;margin-top:10px;opacity:.95" id="limitText">Daily Limit: ₦0.00 / ₦500,000.00</div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 10px">Services — NIN, BVN, JAMB, WAEC, NECO & Utilities</h3>
+
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-cat="identity" onclick="setCategory('identity')">NIN, BVN & Retrieval</button>
+        <button type="button" class="tab-btn" data-cat="exams" onclick="setCategory('exams')">JAMB, WAEC, NECO & Exams</button>
+        <button type="button" class="tab-btn" data-cat="utilities" onclick="setCategory('utilities')">Data, Airtime & Bills</button>
+        <button type="button" class="tab-btn" data-cat="all" onclick="setCategory('all')">All</button>
+      </div>
+
+      <div class="service-grid" id="serviceButtons"></div>
+
+      <div id="optionsWrap" style="display:none">
+        <label>Select Slip / Details Level</label>
+        <div class="opt-grid" id="optionButtons"></div>
+      </div>
+
+      <div class="field">
+        <label id="targetLabel">Target Number / Phone / Reg No</label>
+        <input id="targetValue" placeholder="Enter NIN, BVN, Phone Number, or Reg No" />
+      </div>
+
+      <div class="field" id="amountBox" style="display:none">
+        <label>Amount (NGN)</label>
+        <input id="customAmount" type="number" min="50" placeholder="e.g. 500" />
+      </div>
+
+      <div class="row" style="justify-content:space-between">
+        <span style="font-size:13px;color:#334155;font-weight:700" id="pricePreview">Fee: ₦0.00</span>
+        <button type="button" class="primary-btn" style="width:auto;padding:11px 20px" onclick="executeService()">Pay & Execute</button>
+      </div>
+      <div id="appMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 10px">Recent Transactions</h3>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Service</th>
+              <th>Target</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Receipt / PIN</th>
+            </tr>
+          </thead>
+          <tbody id="txBody"></tbody>
+        </table>
       </div>
     </div>
   </div>
 
   <script>
+    const NIGERIA_STATES = [
+      'Abia State','Adamawa State','Akwa Ibom State','Anambra State','Bauchi State','Bayelsa State',
+      'Benue State','Borno State','Cross River State','Delta State','Ebonyi State','Edo State',
+      'Ekiti State','Enugu State','FCT Abuja','Gombe State','Imo State','Jigawa State','Kaduna State',
+      'Kano State','Katsina State','Kebbi State','Kogi State','Kwara State','Lagos State','Nasarawa State',
+      'Niger State','Ogun State','Ondo State','Osun State','Oyo State','Plateau State','Rivers State',
+      'Sokoto State','Taraba State','Yobe State','Zamfara State'
+    ];
+
+    const stateSel = document.getElementById('regState');
+    stateSel.innerHTML = NIGERIA_STATES.map(s => `<option value="${s}">${s}</option>`).join('');
+
     let token = localStorage.getItem('fata_token') || '';
     let catalog = {};
     let currentCategory = 'identity';
     let selectedCode = 'BVN_PHONE';
     let selectedOption = '';
+
+    function switchAuthMode(mode) {
+      const msg = document.getElementById('authMsg');
+      msg.className = 'msg';
+      msg.textContent = '';
+      if (mode === 'login') {
+        document.getElementById('registerPanel').classList.add('hide');
+        document.getElementById('loginPanel').classList.remove('hide');
+      } else {
+        document.getElementById('loginPanel').classList.add('hide');
+        document.getElementById('registerPanel').classList.remove('hide');
+      }
+    }
 
     function showMsg(id, text, type = 'ok') {
       const el = document.getElementById(id);
@@ -194,8 +662,97 @@
       if (token) headers.Authorization = `Bearer ${token}`;
       const res = await fetch(path, Object.assign({}, opts, { headers }));
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Request failed');
+      if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
       return data;
+    }
+
+    function setBusy(btnId, busy, idleText, busyText = 'Please wait...') {
+      const btn = document.getElementById(btnId);
+      btn.disabled = busy;
+      btn.textContent = busy ? busyText : idleText;
+    }
+
+    async function registerUser() {
+      if (!document.getElementById('agreeTerms').checked) {
+        return showMsg('authMsg', 'Please accept the terms and conditions first.', 'err');
+      }
+      const fullName = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const phone = document.getElementById('regPhone').value.trim();
+      const state = document.getElementById('regState').value;
+      const password = document.getElementById('regPass').value.trim();
+      const confirm = document.getElementById('regConfirm').value.trim();
+
+      if (confirm && password !== confirm) {
+        return showMsg('authMsg', 'Password and Confirm password do not match.', 'err');
+      }
+
+      setBusy('regSubmitBtn', true, 'Create account');
+      try {
+        const displayName = [fullName, phone ? `(${phone})` : '', state ? `- ${state}` : ''].filter(Boolean).join(' ') || 'Fata User';
+        const data = await api('/api/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({ fullName: displayName, email, password }),
+        });
+        token = data.token;
+        localStorage.setItem('fata_token', token);
+        await loadDashboard();
+      } catch (e) {
+        showMsg('authMsg', e.message, 'err');
+      } finally {
+        setBusy('regSubmitBtn', false, 'Create account');
+      }
+    }
+
+    async function login() {
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPass').value.trim();
+      setBusy('loginSubmitBtn', true, 'Login');
+      try {
+        const data = await api('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ email, password }),
+        });
+        token = data.token;
+        localStorage.setItem('fata_token', token);
+        await loadDashboard();
+      } catch (e) {
+        showMsg('authMsg', e.message, 'err');
+      } finally {
+        setBusy('loginSubmitBtn', false, 'Login');
+      }
+    }
+
+    async function quickDemoGoogle() {
+      const email = (document.getElementById('regEmail').value || document.getElementById('loginEmail').value || 'umar.fata.user@gmail.com').trim();
+      const fullName = document.getElementById('regName').value.trim() || 'Umar Muhammad';
+      const password = 'FataUser2026';
+      try {
+        let data;
+        try {
+          data = await api('/api/auth/register', {
+            method: 'POST',
+            body: JSON.stringify({ fullName, email, password }),
+          });
+        } catch (_) {
+          data = await api('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ email, password }),
+          });
+        }
+        token = data.token;
+        localStorage.setItem('fata_token', token);
+        await loadDashboard();
+      } catch (e) {
+        showMsg('authMsg', e.message, 'err');
+      }
+    }
+
+    function logout() {
+      token = '';
+      localStorage.removeItem('fata_token');
+      document.getElementById('appBox').classList.add('hide');
+      document.getElementById('authShell').classList.remove('hide');
     }
 
     function setCategory(cat) {
@@ -225,7 +782,7 @@
         const priceTxt = basePrice !== null ? fmtNgn(basePrice) : 'Custom';
         return `<button type="button" class="srv-btn ${code === selectedCode ? 'active' : ''}" onclick="selectService('${code}')">
           <div style="font-weight:700">${item.label}</div>
-          <div style="font-size:11px;opacity:.85;margin-top:3px">${priceTxt}</div>
+          <div style="font-size:11px;opacity:.8;margin-top:3px">${priceTxt}</div>
         </button>`;
       }).join('');
 
@@ -279,52 +836,10 @@
       }
     }
 
-    async function login() {
-      try {
-        const data = await api('/api/auth/login', {
-          method: 'POST',
-          body: JSON.stringify({
-            email: document.getElementById('authEmail').value,
-            password: document.getElementById('authPass').value,
-          }),
-        });
-        token = data.token;
-        localStorage.setItem('fata_token', token);
-        await loadDashboard();
-      } catch (e) {
-        showMsg('authMsg', e.message, 'err');
-      }
-    }
-
-    async function registerUser() {
-      try {
-        const data = await api('/api/auth/register', {
-          method: 'POST',
-          body: JSON.stringify({
-            fullName: document.getElementById('regName').value,
-            email: document.getElementById('authEmail').value,
-            password: document.getElementById('authPass').value,
-          }),
-        });
-        token = data.token;
-        localStorage.setItem('fata_token', token);
-        await loadDashboard();
-      } catch (e) {
-        showMsg('authMsg', e.message, 'err');
-      }
-    }
-
-    function logout() {
-      token = '';
-      localStorage.removeItem('fata_token');
-      document.getElementById('appBox').classList.add('hide');
-      document.getElementById('authCard').classList.remove('hide');
-    }
-
     async function loadDashboard() {
       try {
         const data = await api('/api/dashboard');
-        document.getElementById('authCard').classList.add('hide');
+        document.getElementById('authShell').classList.add('hide');
         document.getElementById('appBox').classList.remove('hide');
         document.getElementById('userSub').textContent = `${data.user.fullName} • ${data.user.email}`;
         document.getElementById('walletBalance').textContent = fmtNgn(data.user.walletBalance);
@@ -343,7 +858,7 @@
             <td>${tx.status}</td>
             <td><code>${tx.receipt_token}</code>${pin}</td>
           </tr>`;
-        }).join('') || '<tr><td colspan="5" class="muted">No transactions yet.</td></tr>';
+        }).join('') || '<tr><td colspan="5" style="color:#64748b">No transactions yet.</td></tr>';
       } catch (e) {
         logout();
       }
