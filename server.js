@@ -22,7 +22,6 @@ const pool = new Pool({
   ssl: USE_SSL ? { rejectUnauthorized: false } : false,
 });
 
-// Farashi masu rahusa (NGN) — ana iya canzawa ta Environment Variables
 const SERVICE_CATALOG = {
   NIN: {
     label: 'NIN Verification',
@@ -78,19 +77,12 @@ app.use(express.static(path.join(__dirname, 'public')));
 function sendIndexHtml(res) {
   const rootIndex = path.join(__dirname, 'index.html');
   const publicIndex = path.join(__dirname, 'public', 'index.html');
-
-  if (fs.existsSync(rootIndex)) {
-    return res.sendFile(rootIndex);
-  }
-  if (fs.existsSync(publicIndex)) {
-    return res.sendFile(publicIndex);
-  }
-  return res.status(404).send('index.html not found in repository.');
+  if (fs.existsSync(rootIndex)) return res.sendFile(rootIndex);
+  if (fs.existsSync(publicIndex)) return res.sendFile(publicIndex);
+  return res.status(404).send('index.html not found.');
 }
 
-app.get('/', (req, res) => {
-  return sendIndexHtml(res);
-});
+app.get('/', (req, res) => sendIndexHtml(res));
 
 function signToken(payload) {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
@@ -186,11 +178,7 @@ async function executeExternalService(serviceCode, targetValue, amount) {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${PROVIDER_API_KEY}`,
         },
-        body: JSON.stringify({
-          service: serviceCode,
-          target: targetValue,
-          amount,
-        }),
+        body: JSON.stringify({ service: serviceCode, target: targetValue, amount }),
         signal: controller.signal,
       });
       clearTimeout(timeout);
@@ -200,7 +188,7 @@ async function executeExternalService(serviceCode, targetValue, amount) {
           status: 'REFUNDED',
           mode: 'live_api',
           providerRef: data.reference || `PRV-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
-          detail: data.message || 'Provider rejected or failed request; refunded to wallet.',
+          detail: data.message || 'Provider failed; refunded to wallet.',
         };
       }
       return {
@@ -216,7 +204,7 @@ async function executeExternalService(serviceCode, targetValue, amount) {
         status: 'REFUNDED',
         mode: 'live_api',
         providerRef: `ERR-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
-        detail: 'Provider timeout or network error; instant refund applied.',
+        detail: 'Provider timeout; instant refund applied.',
       };
     }
   }
@@ -225,7 +213,7 @@ async function executeExternalService(serviceCode, targetValue, amount) {
     status: 'SUCCESS',
     mode: 'sandbox_ready',
     providerRef: `FATA-SBX-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
-    detail: `${item.label} processed in fast mode for ${targetValue} (connect ${item.endpointEnv} + PROVIDER_API_KEY for live provider).`,
+    detail: `${item.label} processed for ${targetValue}`,
     tokenOrPin: ['JAMB', 'WAEC', 'NECO'].includes(serviceCode)
       ? `PIN-${crypto.randomInt(10000000, 99999999)}`
       : null,
@@ -235,35 +223,25 @@ async function executeExternalService(serviceCode, targetValue, amount) {
 app.get('/health', async (req, res) => {
   try {
     await pool.query('SELECT 1');
-    res.json({
-      ok: true,
-      service: 'Fata',
-      database: 'connected',
-      services: Object.keys(SERVICE_CATALOG),
-    });
+    res.json({ ok: true, service: 'Fata', database: 'connected' });
   } catch (err) {
     res.status(500).json({ ok: false, error: 'Database unavailable' });
   }
 });
 
 app.get('/api/catalog', (req, res) => {
-  res.json({
-    ok: true,
-    dailyLimit: DAILY_LIMIT,
-    services: SERVICE_CATALOG,
-  });
+  res.json({ ok: true, dailyLimit: DAILY_LIMIT, services: SERVICE_CATALOG });
 });
 
 app.post('/api/auth/register', async (req, res) => {
-  const { fullName, email, password } = req.body || {};
-  const cleanName = String(fullName || '').trim() || 'Fata User';
-  const normalizedEmail = String(email || '').trim().toLowerCase();
-  const cleanPass = String(password || '');
+  const cleanName = String(req.body?.fullName || '').trim() || 'Fata User';
+  const normalizedEmail = String(req.body?.email || '').trim().toLowerCase();
+  const cleanPass = String(req.body?.password || '');
 
-  if (!normalizedEmail || !normalizedEmail.includes('@') || cleanPass.length < 4) {
+  if (!normalizedEmail || cleanPass.length < 4) {
     return res.status(400).json({
       ok: false,
-      error: 'Enter a valid email and password (at least 4 characters)',
+      error: 'Enter email and password (at least 4 characters)',
     });
   }
 
@@ -272,7 +250,7 @@ app.post('/api/auth/register', async (req, res) => {
     if (existing.rows.length > 0) {
       return res.status(409).json({
         ok: false,
-        error: 'This email already has an account. Click Login instead.',
+        error: 'Email already registered. Click Login.',
       });
     }
     const created = await pool.query(
@@ -294,18 +272,16 @@ app.post('/api/auth/register', async (req, res) => {
       },
     });
   } catch (err) {
-    console.error('Register error:', err);
-    res.status(500).json({ ok: false, error: 'Could not create account right now' });
+    res.status(500).json({ ok: false, error: 'Registration error' });
   }
 });
 
 app.post('/api/auth/login', async (req, res) => {
-  const { email, password } = req.body || {};
-  const normalizedEmail = String(email || '').trim().toLowerCase();
-  const cleanPass = String(password || '');
+  const normalizedEmail = String(req.body?.email || '').trim().toLowerCase();
+  const cleanPass = String(req.body?.password || '');
 
   if (!normalizedEmail || !cleanPass) {
-    return res.status(400).json({ ok: false, error: 'Please enter both email and password' });
+    return res.status(400).json({ ok: false, error: 'Enter email and password' });
   }
 
   try {
@@ -316,11 +292,11 @@ app.post('/api/auth/login', async (req, res) => {
     if (found.rows.length === 0) {
       return res.status(401).json({
         ok: false,
-        error: 'Account not found for this email. Click Register to create one.',
+        error: 'Account not found. Click Register to create account.',
       });
     }
     if (!verifyPassword(cleanPass, found.rows[0].password_hash)) {
-      return res.status(401).json({ ok: false, error: 'Incorrect password. Try again.' });
+      return res.status(401).json({ ok: false, error: 'Incorrect password.' });
     }
     const u = found.rows[0];
     const token = signToken({ userId: u.id, email: u.email });
@@ -335,8 +311,7 @@ app.post('/api/auth/login', async (req, res) => {
       },
     });
   } catch (err) {
-    console.error('Login error:', err);
-    res.status(500).json({ ok: false, error: 'Login service error' });
+    res.status(500).json({ ok: false, error: 'Login error' });
   }
 });
 
@@ -393,7 +368,7 @@ app.post('/api/wallet/credit', authMiddleware, async (req, res) => {
   const idempotencyKey = String(req.headers['idempotency-key'] || req.body?.idempotencyKey || '').trim();
 
   if (!Number.isFinite(amount) || amount <= 0 || amount > 5000000) {
-    return res.status(400).json({ ok: false, error: 'Enter a valid amount between 1 and 5,000,000' });
+    return res.status(400).json({ ok: false, error: 'Enter valid amount' });
   }
   if (!idempotencyKey) {
     return res.status(400).json({ ok: false, error: 'Idempotency-Key is required' });
@@ -456,13 +431,10 @@ app.post('/api/services/execute', authMiddleware, async (req, res) => {
   const catalogItem = SERVICE_CATALOG[serviceCode];
 
   if (!catalogItem) {
-    return res.status(400).json({
-      ok: false,
-      error: `Unsupported service. Available: ${Object.keys(SERVICE_CATALOG).join(', ')}`,
-    });
+    return res.status(400).json({ ok: false, error: 'Unsupported service' });
   }
   if (!targetValue) {
-    return res.status(400).json({ ok: false, error: 'Target number/ID/phone is required' });
+    return res.status(400).json({ ok: false, error: 'Enter target number/ID/phone' });
   }
   if (!idempotencyKey) {
     return res.status(400).json({ ok: false, error: 'Idempotency-Key is required' });
@@ -472,7 +444,7 @@ app.post('/api/services/execute', authMiddleware, async (req, res) => {
     catalogItem.price !== null ? Number(catalogItem.price) : Number(req.body?.amount);
 
   if (!Number.isFinite(amount) || amount <= 0) {
-    return res.status(400).json({ ok: false, error: 'Valid amount is required' });
+    return res.status(400).json({ ok: false, error: 'Enter valid amount' });
   }
 
   const client = await pool.connect();
