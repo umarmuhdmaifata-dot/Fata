@@ -332,13 +332,16 @@ async function initDb() {
       email TEXT UNIQUE NOT NULL,
       phone TEXT,
       password_hash TEXT NOT NULL,
+      pin_hash TEXT NOT NULL DEFAULT 'default_pin_hash',
       wallet_balance NUMERIC(14, 2) NOT NULL DEFAULT 0.00,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
-    ALTER TABLE users ADD COLUMN IF NOT EXISTS full_name TEXT NOT NULL DEFAULT 'Fata Global User';
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS full_name TEXT NOT NULL DEFAULT 'Fata User';
     ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT NOT NULL DEFAULT '';
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS pin_hash TEXT NOT NULL DEFAULT 'default_pin_hash';
+    ALTER TABLE users ALTER COLUMN pin_hash SET DEFAULT 'default_pin_hash';
     ALTER TABLE users ADD COLUMN IF NOT EXISTS wallet_balance NUMERIC(14, 2) NOT NULL DEFAULT 0.00;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
@@ -438,7 +441,7 @@ app.get('/api/catalog', (req, res) => {
 });
 
 app.post('/api/auth/register', async (req, res) => {
-  const cleanName = String(req.body?.fullName || '').trim() || 'Fata Global User';
+  const cleanName = String(req.body?.fullName || '').trim() || 'Fata User';
   const normalizedEmail = String(req.body?.email || '').trim().toLowerCase();
   const cleanPhone = String(req.body?.phone || '').trim() || null;
   const cleanPass = String(req.body?.password || '').trim();
@@ -477,11 +480,14 @@ app.post('/api/auth/register', async (req, res) => {
       });
     }
 
+    const passHash = hashPassword(cleanPass);
+    const pinHash = hashPassword('0000');
+
     const created = await pool.query(
-      `INSERT INTO users (full_name, email, phone, password_hash, wallet_balance)
-       VALUES ($1, $2, $3, $4, 0.00)
+      `INSERT INTO users (full_name, email, phone, password_hash, pin_hash, wallet_balance)
+       VALUES ($1, $2, $3, $4, $5, 0.00)
        RETURNING id, full_name, email, phone, wallet_balance`,
-      [cleanName, normalizedEmail, cleanPhone, hashPassword(cleanPass)]
+      [cleanName, normalizedEmail, cleanPhone, passHash, pinHash]
     );
     const u = created.rows[0];
     const token = signToken({ userId: u.id, email: u.email });
