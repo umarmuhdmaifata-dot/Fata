@@ -22,53 +22,249 @@ const pool = new Pool({
   ssl: USE_SSL ? { rejectUnauthorized: false } : false,
 });
 
+const PROVIDER_API_KEY = process.env.PROVIDER_API_KEY || '';
+const DAILY_LIMIT = Number(process.env.DAILY_SPENDING_LIMIT || 500000);
+
+// Farashi masu rahusa (NGN) — ana iya canzawa ta Environment Variables
 const SERVICE_CATALOG = {
+  // NIN & BVN Verification / Retrieval
   NIN: {
-    label: 'NIN Verification',
-    category: 'verification',
-    price: Number(process.env.PRICE_NIN || 100),
+    label: 'NIN Verification (NIN No.)',
+    category: 'identity',
+    price: Number(process.env.PRICE_NIN || 150),
+    placeholder: 'Enter 11-digit NIN',
     endpointEnv: 'PROVIDER_NIN_URL',
+    options: [
+      { id: 'PREMIUM', label: 'Premium Slip', price: Number(process.env.PRICE_NIN_PREMIUM || 170) },
+      { id: 'STANDARD', label: 'Standard Slip', price: Number(process.env.PRICE_NIN_STANDARD || 170) },
+      { id: 'REGULAR', label: 'Regular Slip', price: Number(process.env.PRICE_NIN_REGULAR || 170) },
+      { id: 'INFO', label: 'Information Slip', price: Number(process.env.PRICE_NIN_INFO || 150) },
+    ],
+  },
+  NIN_PHONE: {
+    label: 'NIN With Phone Number',
+    category: 'identity',
+    price: Number(process.env.PRICE_NIN_PHONE || 150),
+    placeholder: 'Enter linked Phone Number (e.g. 080...)',
+    endpointEnv: 'PROVIDER_NIN_PHONE_URL',
+    options: [
+      { id: 'PREMIUM', label: 'Premium Slip', price: Number(process.env.PRICE_NIN_PHONE_PREMIUM || 170) },
+      { id: 'STANDARD', label: 'Standard Slip', price: Number(process.env.PRICE_NIN_PHONE_STANDARD || 170) },
+      { id: 'INFO', label: 'Information Slip', price: Number(process.env.PRICE_NIN_PHONE_INFO || 150) },
+    ],
+  },
+  NIN_DEMO: {
+    label: 'NIN Demographic Search',
+    category: 'identity',
+    price: Number(process.env.PRICE_NIN_DEMO || 160),
+    placeholder: 'Enter Full Name / DOB / State',
+    endpointEnv: 'PROVIDER_NIN_DEMO_URL',
   },
   BVN: {
-    label: 'BVN Verification',
-    category: 'verification',
-    price: Number(process.env.PRICE_BVN || 120),
+    label: 'BVN Verification (BVN No.)',
+    category: 'identity',
+    price: Number(process.env.PRICE_BVN || 170),
+    placeholder: 'Enter 11-digit BVN',
     endpointEnv: 'PROVIDER_BVN_URL',
+    options: [
+      { id: 'BASIC', label: 'Basic Details', price: Number(process.env.PRICE_BVN_BASIC || 170) },
+      { id: 'ADVANCED', label: 'Advanced Details', price: Number(process.env.PRICE_BVN_ADVANCED || 200) },
+    ],
   },
-  JAMB: {
-    label: 'JAMB Result / Slip',
-    category: 'exam',
-    price: Number(process.env.PRICE_JAMB || 350),
+  BVN_PHONE: {
+    label: 'BVN With Phone Number',
+    category: 'identity',
+    price: Number(process.env.PRICE_BVN_PHONE || 170),
+    placeholder: 'Enter Phone Number linked to BVN',
+    endpointEnv: 'PROVIDER_BVN_PHONE_URL',
+    options: [
+      { id: 'BASIC', label: 'Basic Details', price: Number(process.env.PRICE_BVN_PHONE_BASIC || 170) },
+      { id: 'ADVANCED', label: 'Advanced Details', price: Number(process.env.PRICE_BVN_PHONE_ADVANCED || 200) },
+    ],
+  },
+  RETRIEVE_NIN: {
+    label: 'Retrieve Lost NIN Number',
+    category: 'identity',
+    price: Number(process.env.PRICE_RETRIEVE_NIN || 150),
+    placeholder: 'Enter Phone or Name/DOB details',
+    endpointEnv: 'PROVIDER_RETRIEVE_NIN_URL',
+  },
+  RETRIEVE_BVN: {
+    label: 'Retrieve Lost BVN Number',
+    category: 'identity',
+    price: Number(process.env.PRICE_RETRIEVE_BVN || 170),
+    placeholder: 'Enter Phone or Name/DOB details',
+    endpointEnv: 'PROVIDER_RETRIEVE_BVN_URL',
+  },
+  PERSONALIZATION: {
+    label: 'Personalization',
+    category: 'identity',
+    price: Number(process.env.PRICE_PERSONALIZATION || 250),
+    placeholder: 'Enter Tracking ID / NIN / Details',
+    endpointEnv: 'PROVIDER_PERSONALIZATION_URL',
+  },
+  IPE_CLEARANCE: {
+    label: 'IPE Clearance',
+    category: 'identity',
+    price: Number(process.env.PRICE_IPE || 350),
+    placeholder: 'Enter Tracking ID',
+    endpointEnv: 'PROVIDER_IPE_URL',
+  },
+  VALIDATION: {
+    label: 'Validation',
+    category: 'identity',
+    price: Number(process.env.PRICE_VALIDATION || 200),
+    placeholder: 'Enter NIN / BVN / Ref ID',
+    endpointEnv: 'PROVIDER_VALIDATION_URL',
+  },
+
+  // Exams & Admissions (JAMB, WAEC, NECO, NABTEB, NBAIS)
+  JAMB_ORIGINAL: {
+    label: 'Original JAMB Result',
+    category: 'exams',
+    price: Number(process.env.PRICE_JAMB_ORIGINAL || 900),
+    placeholder: 'Enter JAMB Reg No / Profile Code',
     endpointEnv: 'PROVIDER_JAMB_URL',
   },
-  WAEC: {
-    label: 'WAEC Result Checker',
-    category: 'exam',
-    price: Number(process.env.PRICE_WAEC || 600),
-    endpointEnv: 'PROVIDER_WAEC_URL',
+  JAMB_ADMISSION: {
+    label: 'JAMB Admission Letter',
+    category: 'exams',
+    price: Number(process.env.PRICE_JAMB_ADMISSION || 900),
+    placeholder: 'Enter JAMB Reg No',
+    endpointEnv: 'PROVIDER_JAMB_URL',
   },
-  NECO: {
-    label: 'NECO Result Token',
-    category: 'exam',
-    price: Number(process.env.PRICE_NECO || 550),
-    endpointEnv: 'PROVIDER_NECO_URL',
+  JAMB_CAPS: {
+    label: 'CAPS',
+    category: 'exams',
+    price: Number(process.env.PRICE_JAMB_CAPS || 700),
+    placeholder: 'Enter JAMB Reg No',
+    endpointEnv: 'PROVIDER_JAMB_URL',
+  },
+  JAMB_UPLOAD: {
+    label: 'JAMB Upload (O-Level / Code)',
+    category: 'exams',
+    price: Number(process.env.PRICE_JAMB_UPLOAD || 850),
+    placeholder: 'Enter JAMB Reg No + Exam Year',
+    endpointEnv: 'PROVIDER_JAMB_URL',
+  },
+  JAMB_CHANGE_COURSE: {
+    label: 'Change of Course',
+    category: 'exams',
+    price: Number(process.env.PRICE_JAMB_COURSE || 1200),
+    placeholder: 'Enter JAMB Reg No & New Course/Inst.',
+    endpointEnv: 'PROVIDER_JAMB_URL',
+  },
+  JAMB_REPRINT: {
+    label: 'JAMB Re-Printing Services',
+    category: 'exams',
+    price: Number(process.env.PRICE_JAMB_REPRINT || 800),
+    placeholder: 'Enter JAMB Reg No',
+    endpointEnv: 'PROVIDER_JAMB_URL',
+  },
+  PIN_VENDING: {
+    label: 'PIN Vending',
+    category: 'exams',
+    price: Number(process.env.PRICE_PIN_VENDING || 1500),
+    placeholder: 'Enter Phone / Email for PIN',
+    endpointEnv: 'PROVIDER_EXAM_URL',
+  },
+  WAEC_CHECKER: {
+    label: 'WAEC Result Checker',
+    category: 'exams',
+    price: Number(process.env.PRICE_WAEC || 1800),
+    placeholder: 'Enter Candidate No / Year',
+    endpointEnv: 'PROVIDER_EXAM_URL',
+  },
+  WAEC_GCE: {
+    label: 'WAEC GCE',
+    category: 'exams',
+    price: Number(process.env.PRICE_WAEC_GCE || 1800),
+    placeholder: 'Enter Exam No / Year',
+    endpointEnv: 'PROVIDER_EXAM_URL',
+  },
+  WAEC_NYSC: {
+    label: 'WAEC Verification (NYSC)',
+    category: 'exams',
+    price: Number(process.env.PRICE_WAEC_NYSC || 2200),
+    placeholder: 'Enter Candidate No / Year',
+    endpointEnv: 'PROVIDER_EXAM_URL',
+  },
+  NECO_CHECKER: {
+    label: 'NECO Result Checker',
+    category: 'exams',
+    price: Number(process.env.PRICE_NECO || 1200),
+    placeholder: 'Enter Exam No / Year',
+    endpointEnv: 'PROVIDER_EXAM_URL',
+  },
+  NECO_EVERIFY: {
+    label: 'NECO e-Verification Token',
+    category: 'exams',
+    price: Number(process.env.PRICE_NECO_EVERIFY || 1500),
+    placeholder: 'Enter Exam No / School / Year',
+    endpointEnv: 'PROVIDER_EXAM_URL',
+  },
+  NABTEB_CHECKER: {
+    label: 'NABTEB Result Checker',
+    category: 'exams',
+    price: Number(process.env.PRICE_NABTEB || 1100),
+    placeholder: 'Enter Candidate No / Year',
+    endpointEnv: 'PROVIDER_EXAM_URL',
+  },
+  NABTEB_GCE: {
+    label: 'NABTEB GCE',
+    category: 'exams',
+    price: Number(process.env.PRICE_NABTEB_GCE || 1100),
+    placeholder: 'Enter Candidate No / Year',
+    endpointEnv: 'PROVIDER_EXAM_URL',
+  },
+  NBAIS_CHECKER: {
+    label: 'NBAIS Result Checker',
+    category: 'exams',
+    price: Number(process.env.PRICE_NBAIS || 1100),
+    placeholder: 'Enter Candidate No / Year',
+    endpointEnv: 'PROVIDER_EXAM_URL',
+  },
+
+  // Data, Airtime & Utilities
+  DATA: {
+    label: 'Direct Data / Data Subscriptions',
+    category: 'utilities',
+    price: null,
+    placeholder: 'Enter Phone Number (e.g. 0803...)',
+    endpointEnv: 'PROVIDER_VTU_URL',
   },
   AIRTIME: {
     label: 'Airtime Top-Up',
-    category: 'vtu',
+    category: 'utilities',
     price: null,
+    placeholder: 'Enter Phone Number (e.g. 0803...)',
     endpointEnv: 'PROVIDER_VTU_URL',
   },
-  DATA: {
-    label: 'Data Bundle',
-    category: 'vtu',
+  ELECTRICITY: {
+    label: 'Electricity Bill',
+    category: 'utilities',
     price: null,
-    endpointEnv: 'PROVIDER_VTU_URL',
+    placeholder: 'Enter Meter Number',
+    endpointEnv: 'PROVIDER_UTILITY_URL',
+  },
+  TV: {
+    label: 'TV Subscription',
+    category: 'utilities',
+    price: null,
+    placeholder: 'Enter IUC / Smartcard Number',
+    endpointEnv: 'PROVIDER_UTILITY_URL',
   },
 };
 
-const PROVIDER_API_KEY = process.env.PROVIDER_API_KEY || '';
-const DAILY_LIMIT = Number(process.env.DAILY_SPENDING_LIMIT || 500000);
+function resolvePrice(serviceCode, optionId) {
+  const item = SERVICE_CATALOG[serviceCode];
+  if (!item) return null;
+  if (Array.isArray(item.options) && item.options.length > 0) {
+    const foundOpt = item.options.find((o) => o.id === optionId) || item.options[0];
+    return Number(foundOpt.price);
+  }
+  return item.price !== null ? Number(item.price) : null;
+}
 
 app.use(express.json());
 app.use(express.static(__dirname));
@@ -164,7 +360,7 @@ async function initDb() {
   `);
 }
 
-async function executeExternalService(serviceCode, targetValue, amount) {
+async function executeExternalService(serviceCode, optionId, targetValue, amount) {
   const item = SERVICE_CATALOG[serviceCode];
   const endpointUrl = process.env[item.endpointEnv];
 
@@ -178,7 +374,12 @@ async function executeExternalService(serviceCode, targetValue, amount) {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${PROVIDER_API_KEY}`,
         },
-        body: JSON.stringify({ service: serviceCode, target: targetValue, amount }),
+        body: JSON.stringify({
+          service: serviceCode,
+          option: optionId || null,
+          target: targetValue,
+          amount,
+        }),
         signal: controller.signal,
       });
       clearTimeout(timeout);
@@ -209,14 +410,16 @@ async function executeExternalService(serviceCode, targetValue, amount) {
     }
   }
 
+  const needsCode =
+    item.category === 'exams' ||
+    ['RETRIEVE_NIN', 'RETRIEVE_BVN', 'BVN', 'BVN_PHONE', 'NIN', 'NIN_PHONE'].includes(serviceCode);
+
   return {
     status: 'SUCCESS',
     mode: 'sandbox_ready',
     providerRef: `FATA-SBX-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
-    detail: `${item.label} processed for ${targetValue}`,
-    tokenOrPin: ['JAMB', 'WAEC', 'NECO'].includes(serviceCode)
-      ? `PIN-${crypto.randomInt(10000000, 99999999)}`
-      : null,
+    detail: `${item.label}${optionId ? ' (' + optionId + ')' : ''} processed for ${targetValue}`,
+    tokenOrPin: needsCode ? `FATA-${crypto.randomInt(10000000, 99999999)}` : null,
   };
 }
 
@@ -340,7 +543,7 @@ app.get('/api/dashboard', authMiddleware, async (req, res) => {
        FROM transactions
        WHERE user_id = $1
        ORDER BY created_at DESC
-       LIMIT 25`,
+       LIMIT 30`,
       [req.user.userId]
     );
 
@@ -426,6 +629,7 @@ app.post('/api/wallet/credit', authMiddleware, async (req, res) => {
 
 app.post('/api/services/execute', authMiddleware, async (req, res) => {
   const serviceCode = String(req.body?.serviceCode || '').trim().toUpperCase();
+  const optionId = String(req.body?.optionId || '').trim().toUpperCase();
   const targetValue = String(req.body?.targetValue || '').trim();
   const idempotencyKey = String(req.headers['idempotency-key'] || req.body?.idempotencyKey || '').trim();
   const catalogItem = SERVICE_CATALOG[serviceCode];
@@ -440,8 +644,9 @@ app.post('/api/services/execute', authMiddleware, async (req, res) => {
     return res.status(400).json({ ok: false, error: 'Idempotency-Key is required' });
   }
 
+  const fixedOrOptionPrice = resolvePrice(serviceCode, optionId);
   const amount =
-    catalogItem.price !== null ? Number(catalogItem.price) : Number(req.body?.amount);
+    fixedOrOptionPrice !== null ? Number(fixedOrOptionPrice) : Number(req.body?.amount);
 
   if (!Number.isFinite(amount) || amount <= 0) {
     return res.status(400).json({ ok: false, error: 'Enter valid amount' });
@@ -490,7 +695,7 @@ app.post('/api/services/execute', authMiddleware, async (req, res) => {
       return res.status(400).json({ ok: false, error: 'Insufficient wallet balance' });
     }
 
-    const execResult = await executeExternalService(serviceCode, targetValue, amount);
+    const execResult = await executeExternalService(serviceCode, optionId, targetValue, amount);
     let finalBalance = Number(debited.rows[0].wallet_balance);
 
     if (execResult.status === 'REFUNDED') {
@@ -518,7 +723,7 @@ app.post('/api/services/execute', authMiddleware, async (req, res) => {
         idempotencyKey,
         reference,
         serviceCode,
-        catalogItem.label,
+        optionId ? `${catalogItem.label} (${optionId})` : catalogItem.label,
         targetValue,
         amount.toFixed(2),
         execResult.status,
@@ -526,6 +731,7 @@ app.post('/api/services/execute', authMiddleware, async (req, res) => {
         execResult.providerRef,
         receiptToken,
         JSON.stringify({
+          optionId: optionId || null,
           detail: execResult.detail,
           tokenOrPin: execResult.tokenOrPin,
         }),
