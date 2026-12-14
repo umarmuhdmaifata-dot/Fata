@@ -8,12 +8,12 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 const DATABASE_URL = process.env.DATABASE_URL;
-const JWT_SECRET = process.env.JWT_SECRET;
+const JWT_SECRET = process.env.JWT_SECRET || 'fata_default_jwt_secret_change_in_prod';
 const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET || 'fata_default_webhook_secret';
 const USE_SSL = String(process.env.DATABASE_SSL || 'true').toLowerCase() === 'true';
 
-if (!DATABASE_URL || !JWT_SECRET) {
-  console.error('Missing required environment variables: DATABASE_URL and JWT_SECRET');
+if (!DATABASE_URL) {
+  console.error('Missing required environment variable: DATABASE_URL');
   process.exit(1);
 }
 
@@ -72,8 +72,6 @@ const PROVIDER_API_KEY = process.env.PROVIDER_API_KEY || '';
 const DAILY_LIMIT = Number(process.env.DAILY_SPENDING_LIMIT || 500000);
 
 app.use(express.json());
-
-// Tabbatar yana daukar static files ko a root ko a public/
 app.use(express.static(__dirname));
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -258,20 +256,30 @@ app.get('/api/catalog', (req, res) => {
 
 app.post('/api/auth/register', async (req, res) => {
   const { fullName, email, password } = req.body || {};
-  if (!fullName || !email || !password || String(password).length < 6) {
-    return res.status(400).json({ ok: false, error: 'Provide fullName, email, and password (min 6 chars)' });
+  const cleanName = String(fullName || '').trim() || 'Fata User';
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const cleanPass = String(password || '');
+
+  if (!normalizedEmail || !normalizedEmail.includes('@') || cleanPass.length < 4) {
+    return res.status(400).json({
+      ok: false,
+      error: 'Enter a valid email and password (at least 4 characters)',
+    });
   }
-  const normalizedEmail = String(email).trim().toLowerCase();
+
   try {
     const existing = await pool.query('SELECT id FROM users WHERE email = $1', [normalizedEmail]);
     if (existing.rows.length > 0) {
-      return res.status(409).json({ ok: false, error: 'Email already registered' });
+      return res.status(409).json({
+        ok: false,
+        error: 'This email already has an account. Click Login instead.',
+      });
     }
     const created = await pool.query(
       `INSERT INTO users (full_name, email, password_hash, wallet_balance)
        VALUES ($1, $2, $3, 0.00)
        RETURNING id, full_name, email, wallet_balance`,
-      [String(fullName).trim(), normalizedEmail, hashPassword(String(password))]
+      [cleanName, normalizedEmail, hashPassword(cleanPass)]
     );
     const u = created.rows[0];
     const token = signToken({ userId: u.id, email: u.email });
@@ -286,23 +294,33 @@ app.post('/api/auth/register', async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ ok: false, error: 'Registration failed' });
+    console.error('Register error:', err);
+    res.status(500).json({ ok: false, error: 'Could not create account right now' });
   }
 });
 
 app.post('/api/auth/login', async (req, res) => {
   const { email, password } = req.body || {};
-  if (!email || !password) {
-    return res.status(400).json({ ok: false, error: 'Email and password are required' });
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const cleanPass = String(password || '');
+
+  if (!normalizedEmail || !cleanPass) {
+    return res.status(400).json({ ok: false, error: 'Please enter both email and password' });
   }
-  const normalizedEmail = String(email).trim().toLowerCase();
+
   try {
     const found = await pool.query(
       'SELECT id, full_name, email, password_hash, wallet_balance FROM users WHERE email = $1',
       [normalizedEmail]
     );
-    if (found.rows.length === 0 || !verifyPassword(String(password), found.rows[0].password_hash)) {
-      return res.status(401).json({ ok: false, error: 'Invalid credentials' });
+    if (found.rows.length === 0) {
+      return res.status(401).json({
+        ok: false,
+        error: 'Account not found for this email. Click Register to create one.',
+      });
+    }
+    if (!verifyPassword(cleanPass, found.rows[0].password_hash)) {
+      return res.status(401).json({ ok: false, error: 'Incorrect password. Try again.' });
     }
     const u = found.rows[0];
     const token = signToken({ userId: u.id, email: u.email });
@@ -317,7 +335,8 @@ app.post('/api/auth/login', async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ ok: false, error: 'Login failed' });
+    console.error('Login error:', err);
+    res.status(500).json({ ok: false, error: 'Login service error' });
   }
 });
 
@@ -555,7 +574,6 @@ app.post('/api/services/execute', authMiddleware, async (req, res) => {
   }
 });
 
-// Fallback domin duk wani route na frontend idan ba /api ko /health ba ne
 app.get('*', (req, res) => {
   if (req.path.startsWith('/api/')) {
     return res.status(404).json({ ok: false, error: 'Endpoint not found' });
