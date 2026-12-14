@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fata — Global Fast & Affordable Super-App</title>
+  <title>Fata — Fast & Affordable Super-App</title>
   <style>
     :root {
       --bg-a: #0f172a;
@@ -434,13 +434,13 @@
     <div class="auth-card">
       <div class="logo-box">
         <div class="logo-mark">F</div>
-        <div class="logo-text">Fata<span>Global</span></div>
+        <div class="logo-text">Fata<span>Pay</span></div>
       </div>
 
       <!-- REGISTER MODE -->
       <div id="registerPanel">
         <h1 class="auth-title">Create your account</h1>
-        <p class="auth-sub">Join Fata worldwide in a minute — fast & affordable.</p>
+        <p class="auth-sub">Join Fata in a minute — fast & affordable.</p>
 
         <button type="button" class="google-btn" onclick="quickDemoGoogle()">
           <span class="g-badge">G</span>
@@ -461,7 +461,7 @@
 
         <div class="field">
           <label for="regPhone">Phone number</label>
-          <input id="regPhone" type="tel" placeholder="Enter your phone number (with country code)" />
+          <input id="regPhone" type="tel" placeholder="Enter your phone number" />
         </div>
 
         <div class="field">
@@ -476,7 +476,7 @@
 
         <div class="check-row">
           <input id="agreeTerms" type="checkbox" checked />
-          <span>I agree with the <a class="link-vivid" onclick="showMsg('authMsg', 'Fata Global Terms: Fast wallet transactions, instant receipts & automatic refunds on failed provider calls.', 'ok')">terms and conditions.</a></span>
+          <span>I agree with the <a class="link-vivid" onclick="showMsg('authMsg', 'Fata Terms: Fast wallet transactions, instant receipts & automatic refunds on failed provider calls.', 'ok')">terms and conditions.</a></span>
         </div>
 
         <button type="button" class="primary-btn" id="regSubmitBtn" onclick="registerUser()">Create account</button>
@@ -533,7 +533,7 @@
   <div class="dash-wrap hide" id="appBox">
     <div class="topbar">
       <div>
-        <div class="logo-text" style="font-size:21px">Fata<span>Global</span></div>
+        <div class="logo-text" style="font-size:21px">Fata<span>Pay</span></div>
         <div style="font-size:12.5px;color:#64748b" id="userSub">Account</div>
       </div>
       <button type="button" class="sec-btn" onclick="logout()">Sign Out</button>
@@ -550,7 +550,7 @@
     </div>
 
     <div class="card">
-      <h3 style="margin:0 0 10px">Global & Regional Services</h3>
+      <h3 style="margin:0 0 10px">Fata Services</h3>
 
       <div class="tabs">
         <button type="button" class="tab-btn active" data-cat="identity" onclick="setCategory('identity')">Identity & Retrieval</button>
@@ -670,7 +670,7 @@
         const data = await api('/api/auth/register', {
           method: 'POST',
           body: JSON.stringify({
-            fullName: fullName || 'Fata Global User',
+            fullName: fullName || 'Fata User',
             email,
             phone,
             password,
