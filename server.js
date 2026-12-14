@@ -333,6 +333,7 @@ async function initDb() {
       phone TEXT,
       password_hash TEXT NOT NULL,
       pin_hash TEXT NOT NULL DEFAULT 'default_pin_hash',
+      api_key_hash TEXT NOT NULL DEFAULT 'default_api_key_hash',
       wallet_balance NUMERIC(14, 2) NOT NULL DEFAULT 0.00,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
@@ -342,6 +343,8 @@ async function initDb() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT NOT NULL DEFAULT '';
     ALTER TABLE users ADD COLUMN IF NOT EXISTS pin_hash TEXT NOT NULL DEFAULT 'default_pin_hash';
     ALTER TABLE users ALTER COLUMN pin_hash SET DEFAULT 'default_pin_hash';
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS api_key_hash TEXT NOT NULL DEFAULT 'default_api_key_hash';
+    ALTER TABLE users ALTER COLUMN api_key_hash SET DEFAULT 'default_api_key_hash';
     ALTER TABLE users ADD COLUMN IF NOT EXISTS wallet_balance NUMERIC(14, 2) NOT NULL DEFAULT 0.00;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
@@ -482,12 +485,13 @@ app.post('/api/auth/register', async (req, res) => {
 
     const passHash = hashPassword(cleanPass);
     const pinHash = hashPassword('0000');
+    const apiKeyHash = crypto.createHash('sha256').update(crypto.randomBytes(24)).digest('hex');
 
     const created = await pool.query(
-      `INSERT INTO users (full_name, email, phone, password_hash, pin_hash, wallet_balance)
-       VALUES ($1, $2, $3, $4, $5, 0.00)
+      `INSERT INTO users (full_name, email, phone, password_hash, pin_hash, api_key_hash, wallet_balance)
+       VALUES ($1, $2, $3, $4, $5, $6, 0.00)
        RETURNING id, full_name, email, phone, wallet_balance`,
-      [cleanName, normalizedEmail, cleanPhone, passHash, pinHash]
+      [cleanName, normalizedEmail, cleanPhone, passHash, pinHash, apiKeyHash]
     );
     const u = created.rows[0];
     const token = signToken({ userId: u.id, email: u.email });
