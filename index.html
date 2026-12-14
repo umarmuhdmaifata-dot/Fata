@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fata — Fast & Affordable Super-App</title>
+  <title>Fata — All-in-One Affordable Super-App</title>
   <style>
     :root {
       --bg: #f6f7fb;
@@ -15,16 +15,17 @@
       --border: #e5e7eb;
       --ok-bg: #ecfdf5;
       --ok-text: #065f46;
+      --soft: #fef2f2;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); }
-    .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 16px; }
     .topbar {
       display: flex; justify-content: space-between; align-items: center;
       background: var(--card); padding: 14px 16px; border-radius: 14px;
       border: 1px solid var(--border); margin-bottom: 14px;
     }
-    .brand { font-weight: 800; font-size: 18px; color: var(--primary); }
+    .brand { font-weight: 800; font-size: 19px; color: var(--primary); }
     .muted { color: var(--muted); font-size: 13px; }
     .card {
       background: var(--card); border: 1px solid var(--border);
@@ -38,7 +39,7 @@
     .row { display: flex; gap: 10px; flex-wrap: wrap; }
     button, input {
       border-radius: 10px; border: 1px solid var(--border);
-      padding: 11px 13px; font-size: 14px;
+      padding: 10px 12px; font-size: 14px;
     }
     input { width: 100%; background: #fff; color: var(--text); }
     button {
@@ -48,17 +49,21 @@
     button:hover { background: var(--primary-dark); }
     button.secondary { background: #fff; color: var(--text); border: 1px solid var(--border); }
     button.light { background: #fff; color: var(--primary); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tab-btn { background: #f3f4f6; color: var(--text); border: 1px solid var(--border); padding: 8px 12px; font-size: 13px; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .service-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
-      gap: 8px; margin-bottom: 12px;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 8px; margin-bottom: 14px;
     }
     .srv-btn {
       background: #f9fafb; color: var(--text); border: 1px solid var(--border);
-      padding: 10px 8px; border-radius: 10px; font-size: 13px; text-align: center;
+      padding: 10px; border-radius: 10px; font-size: 12.5px; text-align: left;
     }
-    .srv-btn.active {
-      background: #fef2f2; color: var(--primary); border-color: var(--primary);
-    }
+    .srv-btn.active { background: var(--soft); color: var(--primary); border-color: var(--primary); }
+    .opt-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .opt-btn { background: #f9fafb; color: var(--text); border: 1px solid var(--border); padding: 8px 10px; font-size: 12px; }
+    .opt-btn.active { background: var(--soft); color: var(--primary); border-color: var(--primary); }
     .field { margin-bottom: 10px; }
     label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
     .msg { padding: 10px 12px; border-radius: 10px; font-size: 13px; margin-top: 10px; display: none; }
@@ -74,7 +79,7 @@
     <div class="topbar">
       <div>
         <div class="brand">Fata</div>
-        <div class="muted" id="userSub">Fast & Affordable Services</div>
+        <div class="muted" id="userSub">Fast, Simple & Affordable Super-App</div>
       </div>
       <button class="secondary" id="logoutBtn" onclick="logout()">Logout</button>
     </div>
@@ -112,12 +117,25 @@
       </div>
 
       <div class="card">
-        <h3 style="margin:0 0 10px">Instant Services (NIN, BVN, JAMB, WAEC, NECO, Data, Airtime)</h3>
+        <h3 style="margin:0 0 10px">All Services — Affordable & Instant</h3>
+
+        <div class="tabs">
+          <button type="button" class="tab-btn active" data-cat="identity" onclick="setCategory('identity')">NIN, BVN & Retrieval</button>
+          <button type="button" class="tab-btn" data-cat="exams" onclick="setCategory('exams')">JAMB, WAEC, NECO & Exams</button>
+          <button type="button" class="tab-btn" data-cat="utilities" onclick="setCategory('utilities')">Data, Airtime & Bills</button>
+          <button type="button" class="tab-btn" data-cat="all" onclick="setCategory('all')">All</button>
+        </div>
+
         <div class="service-grid" id="serviceButtons"></div>
 
+        <div id="optionsWrap" style="display:none">
+          <label>Select Slip / Details Level</label>
+          <div class="opt-grid" id="optionButtons"></div>
+        </div>
+
         <div class="field">
-          <label id="targetLabel">Target Number / ID / Phone</label>
-          <input id="targetValue" placeholder="Enter NIN, BVN, Reg/Exam No, or Phone" />
+          <label id="targetLabel">Target Number / Phone / Reg No</label>
+          <input id="targetValue" placeholder="Enter NIN, BVN, Phone Number, or Reg No" />
         </div>
         <div class="field" id="amountBox" style="display:none">
           <label>Amount (NGN)</label>
@@ -131,7 +149,7 @@
       </div>
 
       <div class="card">
-        <h3 style="margin:0 0 10px">Recent Transactions</h3>
+        <h3 style="margin:0 0 10px">Recent Transactions & Receipts</h3>
         <div style="overflow-x:auto">
           <table>
             <thead>
@@ -140,7 +158,7 @@
                 <th>Target</th>
                 <th>Amount</th>
                 <th>Status</th>
-                <th>Receipt</th>
+                <th>Receipt / PIN</th>
               </tr>
             </thead>
             <tbody id="txBody"></tbody>
@@ -153,7 +171,9 @@
   <script>
     let token = localStorage.getItem('fata_token') || '';
     let catalog = {};
-    let selectedCode = 'NIN';
+    let currentCategory = 'identity';
+    let selectedCode = 'BVN_PHONE';
+    let selectedOption = '';
 
     function showMsg(id, text, type = 'ok') {
       const el = document.getElementById(id);
@@ -178,18 +198,34 @@
       return data;
     }
 
+    function setCategory(cat) {
+      currentCategory = cat;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cat === cat);
+      });
+      const codes = Object.keys(catalog).filter(c => cat === 'all' || catalog[c].category === cat);
+      if (codes.length && !codes.includes(selectedCode)) {
+        selectedCode = codes[0];
+        selectedOption = '';
+      }
+      renderServices();
+    }
+
     function renderServices() {
       const container = document.getElementById('serviceButtons');
-      const codes = Object.keys(catalog);
+      const codes = Object.keys(catalog).filter(c => currentCategory === 'all' || catalog[c].category === currentCategory);
       if (!codes.length) return;
-      if (!catalog[selectedCode]) selectedCode = codes[0];
+      if (!codes.includes(selectedCode)) selectedCode = codes[0];
 
       container.innerHTML = codes.map(code => {
         const item = catalog[code];
-        const priceTxt = item.price !== null ? fmtNgn(item.price) : 'Custom';
+        const basePrice = (Array.isArray(item.options) && item.options.length)
+          ? item.options[0].price
+          : item.price;
+        const priceTxt = basePrice !== null ? fmtNgn(basePrice) : 'Custom';
         return `<button type="button" class="srv-btn ${code === selectedCode ? 'active' : ''}" onclick="selectService('${code}')">
-          <div><strong>${code}</strong></div>
-          <div style="font-size:11px;opacity:.8">${priceTxt}</div>
+          <div style="font-weight:700">${item.label}</div>
+          <div style="font-size:11px;opacity:.85;margin-top:3px">${priceTxt}</div>
         </button>`;
       }).join('');
 
@@ -198,20 +234,48 @@
 
     function selectService(code) {
       selectedCode = code;
+      selectedOption = '';
       renderServices();
+    }
+
+    function selectOption(optId) {
+      selectedOption = optId;
+      updateServiceUI();
     }
 
     function updateServiceUI() {
       const item = catalog[selectedCode];
       if (!item) return;
-      document.getElementById('targetLabel').textContent = `${item.label} — Target / Number / ID`;
+
+      document.getElementById('targetLabel').textContent = `${item.label}`;
+      document.getElementById('targetValue').placeholder = item.placeholder || 'Enter number / ID / phone';
+
+      const optWrap = document.getElementById('optionsWrap');
+      const optGrid = document.getElementById('optionButtons');
       const amountBox = document.getElementById('amountBox');
-      if (item.price === null) {
-        amountBox.style.display = 'block';
-        document.getElementById('pricePreview').textContent = 'Fee: Enter amount above';
-      } else {
+
+      if (Array.isArray(item.options) && item.options.length > 0) {
+        if (!selectedOption || !item.options.some(o => o.id === selectedOption)) {
+          selectedOption = item.options[0].id;
+        }
+        optWrap.style.display = 'block';
+        optGrid.innerHTML = item.options.map(o =>
+          `<button type="button" class="opt-btn ${o.id === selectedOption ? 'active' : ''}" onclick="selectOption('${o.id}')">
+            ${o.label} — ${fmtNgn(o.price)}
+          </button>`
+        ).join('');
+        const activeOpt = item.options.find(o => o.id === selectedOption) || item.options[0];
         amountBox.style.display = 'none';
-        document.getElementById('pricePreview').textContent = `Affordable Fee: ${fmtNgn(item.price)}`;
+        document.getElementById('pricePreview').textContent = `Affordable Fee: ${fmtNgn(activeOpt.price)}`;
+      } else {
+        optWrap.style.display = 'none';
+        if (item.price === null) {
+          amountBox.style.display = 'block';
+          document.getElementById('pricePreview').textContent = 'Fee: Enter amount above';
+        } else {
+          amountBox.style.display = 'none';
+          document.getElementById('pricePreview').textContent = `Affordable Fee: ${fmtNgn(item.price)}`;
+        }
       }
     }
 
@@ -273,7 +337,7 @@
         tbody.innerHTML = (data.transactions || []).map(tx => {
           const pin = tx.meta && tx.meta.tokenOrPin ? ` (${tx.meta.tokenOrPin})` : '';
           return `<tr>
-            <td><strong>${tx.service_code}</strong><div class="muted" style="font-size:11px">${tx.service_label}</div></td>
+            <td><strong>${tx.service_label}</strong></td>
             <td>${tx.target_value || '-'}</td>
             <td>${fmtNgn(tx.amount)}</td>
             <td>${tx.status}</td>
@@ -286,7 +350,7 @@
     }
 
     async function creditWallet() {
-      const raw = prompt('Enter amount in NGN to add to wallet:', '2000');
+      const raw = prompt('Enter amount in NGN to add to wallet:', '5000');
       if (!raw) return;
       try {
         await api('/api/wallet/credit', {
@@ -304,8 +368,12 @@
     async function executeService() {
       const targetValue = document.getElementById('targetValue').value.trim();
       const item = catalog[selectedCode];
-      const payload = { serviceCode: selectedCode, targetValue };
-      if (item && item.price === null) {
+      const payload = {
+        serviceCode: selectedCode,
+        optionId: selectedOption || undefined,
+        targetValue,
+      };
+      if (item && (!Array.isArray(item.options) || !item.options.length) && item.price === null) {
         payload.amount = Number(document.getElementById('customAmount').value);
       }
 
