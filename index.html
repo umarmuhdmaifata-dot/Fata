@@ -15,8 +15,6 @@
       --border: #e5e7eb;
       --ok-bg: #ecfdf5;
       --ok-text: #065f46;
-      --warn-bg: #fffbeb;
-      --warn-text: #92400e;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); }
@@ -38,11 +36,11 @@
     }
     .balance { font-size: 32px; font-weight: 800; margin: 8px 0 14px; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; }
-    button, input, select {
+    button, input {
       border-radius: 10px; border: 1px solid var(--border);
       padding: 11px 13px; font-size: 14px;
     }
-    input, select { width: 100%; background: #fff; color: var(--text); }
+    input { width: 100%; background: #fff; color: var(--text); }
     button {
       cursor: pointer; font-weight: 600; background: var(--primary);
       color: #fff; border: none;
@@ -66,7 +64,6 @@
     .msg { padding: 10px 12px; border-radius: 10px; font-size: 13px; margin-top: 10px; display: none; }
     .msg.ok { display: block; background: var(--ok-bg); color: var(--ok-text); }
     .msg.err { display: block; background: #fef2f2; color: #991b1b; }
-    .msg.warn { display: block; background: var(--warn-bg); color: var(--warn-text); }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--border); }
     .hide { display: none; }
@@ -82,20 +79,19 @@
       <button class="secondary" id="logoutBtn" onclick="logout()">Logout</button>
     </div>
 
-    <!-- Auth Box -->
     <div class="card" id="authCard">
       <h3 style="margin-top:0">Sign In or Create Fata Account</h3>
       <div class="field">
-        <label>Full Name (for new account)</label>
-        <input id="regName" placeholder="Umar Muhammad" />
+        <label>Full Name</label>
+        <input id="regName" placeholder="Umar Muhammad" value="Umar Muhammad" />
       </div>
       <div class="field">
         <label>Email</label>
-        <input id="authEmail" type="email" placeholder="you@example.com" />
+        <input id="authEmail" type="email" placeholder="umarmuhdfataai@gmail.com" />
       </div>
       <div class="field">
-        <label>Password (min 6 chars)</label>
-        <input id="authPass" type="password" placeholder="••••••••" />
+        <label>Password (min 4 chars)</label>
+        <input id="authPass" type="password" placeholder="1234" />
       </div>
       <div class="row">
         <button onclick="login()">Login</button>
@@ -104,7 +100,6 @@
       <div id="authMsg" class="msg"></div>
     </div>
 
-    <!-- App Box -->
     <div id="appBox" class="hide">
       <div class="card wallet-hero">
         <div style="opacity:.9;font-size:13px">Fata Wallet Balance</div>
