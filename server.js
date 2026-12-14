@@ -336,7 +336,11 @@ async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS full_name TEXT NOT NULL DEFAULT 'Fata Global User';
     ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT NOT NULL DEFAULT '';
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS wallet_balance NUMERIC(14, 2) NOT NULL DEFAULT 0.00;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
     CREATE TABLE IF NOT EXISTS transactions (
       id SERIAL PRIMARY KEY,
@@ -463,7 +467,7 @@ app.post('/api/auth/register', async (req, res) => {
             fullName: u.full_name,
             email: u.email,
             phone: u.phone,
-            walletBalance: Number(u.wallet_balance),
+            walletBalance: Number(u.wallet_balance || 0),
           },
         });
       }
@@ -489,7 +493,7 @@ app.post('/api/auth/register', async (req, res) => {
         fullName: u.full_name,
         email: u.email,
         phone: u.phone,
-        walletBalance: Number(u.wallet_balance),
+        walletBalance: Number(u.wallet_balance || 0),
       },
     });
   } catch (err) {
@@ -530,7 +534,7 @@ app.post('/api/auth/login', async (req, res) => {
         fullName: u.full_name,
         email: u.email,
         phone: u.phone,
-        walletBalance: Number(u.wallet_balance),
+        walletBalance: Number(u.wallet_balance || 0),
       },
     });
   } catch (err) {
@@ -576,7 +580,7 @@ app.get('/api/dashboard', authMiddleware, async (req, res) => {
         fullName: u.full_name,
         email: u.email,
         phone: u.phone,
-        walletBalance: Number(u.wallet_balance),
+        walletBalance: Number(u.wallet_balance || 0),
       },
       spentToday: Number(spentRes.rows[0].spent_today),
       dailyLimit: DAILY_LIMIT,
@@ -610,13 +614,13 @@ app.post('/api/wallet/credit', authMiddleware, async (req, res) => {
       return res.json({
         ok: true,
         duplicate: true,
-        walletBalance: Number(bal.rows[0].wallet_balance),
+        walletBalance: Number(bal.rows[0].wallet_balance || 0),
         transaction: dup.rows[0],
       });
     }
 
     const updatedUser = await client.query(
-      'UPDATE users SET wallet_balance = wallet_balance + $1 WHERE id = $2 RETURNING wallet_balance',
+      'UPDATE users SET wallet_balance = COALESCE(wallet_balance, 0) + $1 WHERE id = $2 RETURNING wallet_balance',
       [amount.toFixed(2), req.user.userId]
     );
 
@@ -638,7 +642,7 @@ app.post('/api/wallet/credit', authMiddleware, async (req, res) => {
     await client.query('COMMIT');
     res.json({
       ok: true,
-      walletBalance: Number(updatedUser.rows[0].wallet_balance),
+      walletBalance: Number(updatedUser.rows[0].wallet_balance || 0),
       transaction: tx.rows[0],
     });
   } catch (err) {
@@ -685,7 +689,7 @@ app.post('/api/services/execute', authMiddleware, async (req, res) => {
       return res.json({
         ok: true,
         duplicate: true,
-        walletBalance: Number(bal.rows[0].wallet_balance),
+        walletBalance: Number(bal.rows[0].wallet_balance || 0),
         transaction: dup.rows[0],
       });
     }
@@ -706,8 +710,8 @@ app.post('/api/services/execute', authMiddleware, async (req, res) => {
 
     const debited = await client.query(
       `UPDATE users
-       SET wallet_balance = wallet_balance - $1
-       WHERE id = $2 AND wallet_balance >= $1
+       SET wallet_balance = COALESCE(wallet_balance, 0) - $1
+       WHERE id = $2 AND COALESCE(wallet_balance, 0) >= $1
        RETURNING wallet_balance`,
       [amount.toFixed(2), req.user.userId]
     );
@@ -718,14 +722,14 @@ app.post('/api/services/execute', authMiddleware, async (req, res) => {
     }
 
     const execResult = await executeExternalService(serviceCode, optionId, targetValue, amount);
-    let finalBalance = Number(debited.rows[0].wallet_balance);
+    let finalBalance = Number(debited.rows[0].wallet_balance || 0);
 
     if (execResult.status === 'REFUNDED') {
       const refundedBal = await client.query(
-        'UPDATE users SET wallet_balance = wallet_balance + $1 WHERE id = $2 RETURNING wallet_balance',
+        'UPDATE users SET wallet_balance = COALESCE(wallet_balance, 0) + $1 WHERE id = $2 RETURNING wallet_balance',
         [amount.toFixed(2), req.user.userId]
       );
-      finalBalance = Number(refundedBal.rows[0].wallet_balance);
+      finalBalance = Number(refundedBal.rows[0].wallet_balance || 0);
     }
 
     const reference = `FTS-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
