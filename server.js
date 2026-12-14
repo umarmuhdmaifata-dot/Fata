@@ -25,9 +25,7 @@ const pool = new Pool({
 const PROVIDER_API_KEY = process.env.PROVIDER_API_KEY || '';
 const DAILY_LIMIT = Number(process.env.DAILY_SPENDING_LIMIT || 500000);
 
-// Farashi masu rahusa (NGN) — ana iya canzawa ta Environment Variables
 const SERVICE_CATALOG = {
-  // NIN & BVN Verification / Retrieval
   NIN: {
     label: 'NIN Verification (NIN No.)',
     category: 'identity',
@@ -117,8 +115,6 @@ const SERVICE_CATALOG = {
     placeholder: 'Enter NIN / BVN / Ref ID',
     endpointEnv: 'PROVIDER_VALIDATION_URL',
   },
-
-  // Exams & Admissions (JAMB, WAEC, NECO, NABTEB, NBAIS)
   JAMB_ORIGINAL: {
     label: 'Original JAMB Result',
     category: 'exams',
@@ -224,8 +220,6 @@ const SERVICE_CATALOG = {
     placeholder: 'Enter Candidate No / Year',
     endpointEnv: 'PROVIDER_EXAM_URL',
   },
-
-  // Data, Airtime & Utilities
   DATA: {
     label: 'Direct Data / Data Subscriptions',
     category: 'utilities',
@@ -309,7 +303,7 @@ function authMiddleware(req, res, next) {
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
   const user = verifyToken(token);
   if (!user || !user.userId) {
-    return res.status(401).json({ ok: false, error: 'Unauthorized' });
+    return res.status(401).json({ ok: false, error: 'Session expired. Please login again.' });
   }
   req.user = user;
   next();
@@ -439,23 +433,41 @@ app.get('/api/catalog', (req, res) => {
 app.post('/api/auth/register', async (req, res) => {
   const cleanName = String(req.body?.fullName || '').trim() || 'Fata User';
   const normalizedEmail = String(req.body?.email || '').trim().toLowerCase();
-  const cleanPass = String(req.body?.password || '');
+  const cleanPass = String(req.body?.password || '').trim();
 
-  if (!normalizedEmail || cleanPass.length < 4) {
+  if (!normalizedEmail || !cleanPass) {
     return res.status(400).json({
       ok: false,
-      error: 'Enter email and password (at least 4 characters)',
+      error: 'Please type your Email and Password.',
     });
   }
 
   try {
-    const existing = await pool.query('SELECT id FROM users WHERE email = $1', [normalizedEmail]);
+    const existing = await pool.query(
+      'SELECT id, full_name, email, password_hash, wallet_balance FROM users WHERE email = $1',
+      [normalizedEmail]
+    );
     if (existing.rows.length > 0) {
+      const u = existing.rows[0];
+      if (verifyPassword(cleanPass, u.password_hash)) {
+        const token = signToken({ userId: u.id, email: u.email });
+        return res.json({
+          ok: true,
+          token,
+          user: {
+            id: u.id,
+            fullName: u.full_name,
+            email: u.email,
+            walletBalance: Number(u.wallet_balance),
+          },
+        });
+      }
       return res.status(409).json({
         ok: false,
-        error: 'Email already registered. Click Login.',
+        error: 'This email is already registered. Use your password and click Login.',
       });
     }
+
     const created = await pool.query(
       `INSERT INTO users (full_name, email, password_hash, wallet_balance)
        VALUES ($1, $2, $3, 0.00)
@@ -475,16 +487,17 @@ app.post('/api/auth/register', async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ ok: false, error: 'Registration error' });
+    console.error('Register error:', err);
+    res.status(500).json({ ok: false, error: 'Database error while creating account.' });
   }
 });
 
 app.post('/api/auth/login', async (req, res) => {
   const normalizedEmail = String(req.body?.email || '').trim().toLowerCase();
-  const cleanPass = String(req.body?.password || '');
+  const cleanPass = String(req.body?.password || '').trim();
 
   if (!normalizedEmail || !cleanPass) {
-    return res.status(400).json({ ok: false, error: 'Enter email and password' });
+    return res.status(400).json({ ok: false, error: 'Please type your Email and Password.' });
   }
 
   try {
@@ -495,11 +508,11 @@ app.post('/api/auth/login', async (req, res) => {
     if (found.rows.length === 0) {
       return res.status(401).json({
         ok: false,
-        error: 'Account not found. Click Register to create account.',
+        error: 'No account found with this email. Tap Create Account to register.',
       });
     }
     if (!verifyPassword(cleanPass, found.rows[0].password_hash)) {
-      return res.status(401).json({ ok: false, error: 'Incorrect password.' });
+      return res.status(401).json({ ok: false, error: 'Wrong password for this account.' });
     }
     const u = found.rows[0];
     const token = signToken({ userId: u.id, email: u.email });
@@ -514,7 +527,8 @@ app.post('/api/auth/login', async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ ok: false, error: 'Login error' });
+    console.error('Login error:', err);
+    res.status(500).json({ ok: false, error: 'Database error while logging in.' });
   }
 });
 
