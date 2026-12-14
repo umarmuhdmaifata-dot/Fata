@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fata — Vibrant & Fast Super-App</title>
+  <title>Fata — Global Fast & Affordable Super-App</title>
   <style>
     :root {
       --bg-a: #0f172a;
@@ -15,7 +15,6 @@
       --brand-2: #06b6d4;
       --accent: #10b981;
       --accent-dark: #059669;
-      --warm: #f59e0b;
       --border: #e2e8f0;
       --soft: #eef2ff;
       --ok-bg: #ecfdf5;
@@ -48,7 +47,6 @@
       overflow-x: hidden;
     }
 
-    /* Ambient lively background orbs */
     body::before, body::after {
       content: "";
       position: fixed;
@@ -75,7 +73,6 @@
       animation-delay: 2.5s;
     }
 
-    /* Auth Shell */
     .auth-shell {
       min-height: 100vh;
       display: flex;
@@ -205,7 +202,7 @@
       margin-bottom: 6px;
     }
 
-    input, select {
+    input {
       width: 100%;
       border: 1px solid #cbd5e1;
       border-radius: 12px;
@@ -217,7 +214,7 @@
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
-    input:focus, select:focus {
+    input:focus {
       border-color: var(--brand);
       box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
     }
@@ -285,7 +282,6 @@
       margin-top: 18px;
     }
 
-    /* Dashboard */
     .dash-wrap {
       max-width: 840px;
       margin: 0 auto;
@@ -438,13 +434,13 @@
     <div class="auth-card">
       <div class="logo-box">
         <div class="logo-mark">F</div>
-        <div class="logo-text">Fata<span>Hub</span></div>
+        <div class="logo-text">Fata<span>Global</span></div>
       </div>
 
       <!-- REGISTER MODE -->
       <div id="registerPanel">
         <h1 class="auth-title">Create your account</h1>
-        <p class="auth-sub">Join Fata in a minute — fast, vibrant & affordable.</p>
+        <p class="auth-sub">Join Fata worldwide in a minute — fast & affordable.</p>
 
         <button type="button" class="google-btn" onclick="quickDemoGoogle()">
           <span class="g-badge">G</span>
@@ -465,12 +461,7 @@
 
         <div class="field">
           <label for="regPhone">Phone number</label>
-          <input id="regPhone" type="tel" placeholder="Enter your phone number" />
-        </div>
-
-        <div class="field">
-          <label for="regState">State</label>
-          <select id="regState"></select>
+          <input id="regPhone" type="tel" placeholder="Enter your phone number (with country code)" />
         </div>
 
         <div class="field">
@@ -485,7 +476,7 @@
 
         <div class="check-row">
           <input id="agreeTerms" type="checkbox" checked />
-          <span>I agree with the <a class="link-vivid" onclick="showMsg('authMsg', 'Fata Terms: Fast wallet transactions, instant receipts & automatic refunds on failed provider calls.', 'ok')">terms and conditions.</a></span>
+          <span>I agree with the <a class="link-vivid" onclick="showMsg('authMsg', 'Fata Global Terms: Fast wallet transactions, instant receipts & automatic refunds on failed provider calls.', 'ok')">terms and conditions.</a></span>
         </div>
 
         <button type="button" class="primary-btn" id="regSubmitBtn" onclick="registerUser()">Create account</button>
@@ -542,7 +533,7 @@
   <div class="dash-wrap hide" id="appBox">
     <div class="topbar">
       <div>
-        <div class="logo-text" style="font-size:21px">Fata<span>Hub</span></div>
+        <div class="logo-text" style="font-size:21px">Fata<span>Global</span></div>
         <div style="font-size:12.5px;color:#64748b" id="userSub">Account</div>
       </div>
       <button type="button" class="sec-btn" onclick="logout()">Sign Out</button>
@@ -559,11 +550,11 @@
     </div>
 
     <div class="card">
-      <h3 style="margin:0 0 10px">Services — NIN, BVN, JAMB, WAEC, NECO & Utilities</h3>
+      <h3 style="margin:0 0 10px">Global & Regional Services</h3>
 
       <div class="tabs">
-        <button type="button" class="tab-btn active" data-cat="identity" onclick="setCategory('identity')">NIN, BVN & Retrieval</button>
-        <button type="button" class="tab-btn" data-cat="exams" onclick="setCategory('exams')">JAMB, WAEC, NECO & Exams</button>
+        <button type="button" class="tab-btn active" data-cat="identity" onclick="setCategory('identity')">Identity & Retrieval</button>
+        <button type="button" class="tab-btn" data-cat="exams" onclick="setCategory('exams')">Exams & Admissions</button>
         <button type="button" class="tab-btn" data-cat="utilities" onclick="setCategory('utilities')">Data, Airtime & Bills</button>
         <button type="button" class="tab-btn" data-cat="all" onclick="setCategory('all')">All</button>
       </div>
@@ -576,12 +567,12 @@
       </div>
 
       <div class="field">
-        <label id="targetLabel">Target Number / Phone / Reg No</label>
-        <input id="targetValue" placeholder="Enter NIN, BVN, Phone Number, or Reg No" />
+        <label id="targetLabel">Target Number / Phone / ID</label>
+        <input id="targetValue" placeholder="Enter ID, Phone Number, or Reg No" />
       </div>
 
       <div class="field" id="amountBox" style="display:none">
-        <label>Amount (NGN)</label>
+        <label>Amount</label>
         <input id="customAmount" type="number" min="50" placeholder="e.g. 500" />
       </div>
 
@@ -612,18 +603,6 @@
   </div>
 
   <script>
-    const NIGERIA_STATES = [
-      'Abia State','Adamawa State','Akwa Ibom State','Anambra State','Bauchi State','Bayelsa State',
-      'Benue State','Borno State','Cross River State','Delta State','Ebonyi State','Edo State',
-      'Ekiti State','Enugu State','FCT Abuja','Gombe State','Imo State','Jigawa State','Kaduna State',
-      'Kano State','Katsina State','Kebbi State','Kogi State','Kwara State','Lagos State','Nasarawa State',
-      'Niger State','Ogun State','Ondo State','Osun State','Oyo State','Plateau State','Rivers State',
-      'Sokoto State','Taraba State','Yobe State','Zamfara State'
-    ];
-
-    const stateSel = document.getElementById('regState');
-    stateSel.innerHTML = NIGERIA_STATES.map(s => `<option value="${s}">${s}</option>`).join('');
-
     let token = localStorage.getItem('fata_token') || '';
     let catalog = {};
     let currentCategory = 'identity';
@@ -679,7 +658,6 @@
       const fullName = document.getElementById('regName').value.trim();
       const email = document.getElementById('regEmail').value.trim();
       const phone = document.getElementById('regPhone').value.trim();
-      const state = document.getElementById('regState').value;
       const password = document.getElementById('regPass').value.trim();
       const confirm = document.getElementById('regConfirm').value.trim();
 
@@ -689,10 +667,14 @@
 
       setBusy('regSubmitBtn', true, 'Create account');
       try {
-        const displayName = [fullName, phone ? `(${phone})` : '', state ? `- ${state}` : ''].filter(Boolean).join(' ') || 'Fata User';
         const data = await api('/api/auth/register', {
           method: 'POST',
-          body: JSON.stringify({ fullName: displayName, email, password }),
+          body: JSON.stringify({
+            fullName: fullName || 'Fata Global User',
+            email,
+            phone,
+            password,
+          }),
         });
         token = data.token;
         localStorage.setItem('fata_token', token);
@@ -865,7 +847,7 @@
     }
 
     async function creditWallet() {
-      const raw = prompt('Enter amount in NGN to add to wallet:', '5000');
+      const raw = prompt('Enter amount to add to wallet:', '5000');
       if (!raw) return;
       try {
         await api('/api/wallet/credit', {
