@@ -1,5 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
+const path = require('path');
+const fs = require('fs');
 const { Pool } = require('pg');
 
 const app = express();
@@ -55,13 +57,13 @@ const SERVICE_CATALOG = {
   AIRTIME: {
     label: 'Airtime Top-Up',
     category: 'vtu',
-    price: null, // ana daukar amount din da mai amfani ya saka
+    price: null,
     endpointEnv: 'PROVIDER_VTU_URL',
   },
   DATA: {
     label: 'Data Bundle',
     category: 'vtu',
-    price: null, // ana daukar amount din da mai amfani ya saka
+    price: null,
     endpointEnv: 'PROVIDER_VTU_URL',
   },
 };
@@ -70,7 +72,27 @@ const PROVIDER_API_KEY = process.env.PROVIDER_API_KEY || '';
 const DAILY_LIMIT = Number(process.env.DAILY_SPENDING_LIMIT || 500000);
 
 app.use(express.json());
-app.use(express.static('public'));
+
+// Tabbatar yana daukar static files ko a root ko a public/
+app.use(express.static(__dirname));
+app.use(express.static(path.join(__dirname, 'public')));
+
+function sendIndexHtml(res) {
+  const rootIndex = path.join(__dirname, 'index.html');
+  const publicIndex = path.join(__dirname, 'public', 'index.html');
+
+  if (fs.existsSync(rootIndex)) {
+    return res.sendFile(rootIndex);
+  }
+  if (fs.existsSync(publicIndex)) {
+    return res.sendFile(publicIndex);
+  }
+  return res.status(404).send('index.html not found in repository.');
+}
+
+app.get('/', (req, res) => {
+  return sendIndexHtml(res);
+});
 
 function signToken(payload) {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
@@ -152,7 +174,6 @@ async function initDb() {
   `);
 }
 
-// Kira external API idan an saita endpoint & key, ko a yi aiki a tsarin gwaji mai sauri
 async function executeExternalService(serviceCode, targetValue, amount) {
   const item = SERVICE_CATALOG[serviceCode];
   const endpointUrl = process.env[item.endpointEnv];
@@ -202,7 +223,6 @@ async function executeExternalService(serviceCode, targetValue, amount) {
     }
   }
 
-  // Tsarin gwaji/pre-live kafin a saka live provider API keys
   return {
     status: 'SUCCESS',
     mode: 'sandbox_ready',
@@ -533,6 +553,14 @@ app.post('/api/services/execute', authMiddleware, async (req, res) => {
   } finally {
     client.release();
   }
+});
+
+// Fallback domin duk wani route na frontend idan ba /api ko /health ba ne
+app.get('*', (req, res) => {
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ ok: false, error: 'Endpoint not found' });
+  }
+  return sendIndexHtml(res);
 });
 
 initDb()
