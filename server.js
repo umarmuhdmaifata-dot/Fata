@@ -10,7 +10,7 @@ const PORT = process.env.PORT || 3000;
 const DATABASE_URL = process.env.DATABASE_URL;
 const JWT_SECRET = process.env.JWT_SECRET || 'fata_default_jwt_secret_change_in_prod';
 const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET || 'fata_default_webhook_secret';
-const USE_SSL = String(process.env.DATABASE_SSL || 'true').toLowerCase() === 'true';
+const USE_SSL = String(process.env.DATABASE_SSL || 'true').toLowerCase() !== 'false';
 
 if (!DATABASE_URL) {
   console.error('Missing required environment variable: DATABASE_URL');
@@ -43,7 +43,7 @@ const SERVICE_CATALOG = {
     label: 'NIN With Phone Number',
     category: 'identity',
     price: Number(process.env.PRICE_NIN_PHONE || 150),
-    placeholder: 'Enter linked Phone Number (e.g. 080...)',
+    placeholder: 'Enter linked Phone Number (e.g. +23480...)',
     endpointEnv: 'PROVIDER_NIN_PHONE_URL',
     options: [
       { id: 'PREMIUM', label: 'Premium Slip', price: Number(process.env.PRICE_NIN_PHONE_PREMIUM || 170) },
@@ -55,7 +55,7 @@ const SERVICE_CATALOG = {
     label: 'NIN Demographic Search',
     category: 'identity',
     price: Number(process.env.PRICE_NIN_DEMO || 160),
-    placeholder: 'Enter Full Name / DOB / State',
+    placeholder: 'Enter Full Name / DOB / ID details',
     endpointEnv: 'PROVIDER_NIN_DEMO_URL',
   },
   BVN: {
@@ -112,7 +112,7 @@ const SERVICE_CATALOG = {
     label: 'Validation',
     category: 'identity',
     price: Number(process.env.PRICE_VALIDATION || 200),
-    placeholder: 'Enter NIN / BVN / Ref ID',
+    placeholder: 'Enter ID / Number / Ref ID',
     endpointEnv: 'PROVIDER_VALIDATION_URL',
   },
   JAMB_ORIGINAL: {
@@ -224,14 +224,14 @@ const SERVICE_CATALOG = {
     label: 'Direct Data / Data Subscriptions',
     category: 'utilities',
     price: null,
-    placeholder: 'Enter Phone Number (e.g. 0803...)',
+    placeholder: 'Enter Phone Number (e.g. +234803...)',
     endpointEnv: 'PROVIDER_VTU_URL',
   },
   AIRTIME: {
     label: 'Airtime Top-Up',
     category: 'utilities',
     price: null,
-    placeholder: 'Enter Phone Number (e.g. 0803...)',
+    placeholder: 'Enter Phone Number (e.g. +234803...)',
     endpointEnv: 'PROVIDER_VTU_URL',
   },
   ELECTRICITY: {
@@ -330,10 +330,13 @@ async function initDb() {
       id SERIAL PRIMARY KEY,
       full_name TEXT NOT NULL,
       email TEXT UNIQUE NOT NULL,
+      phone TEXT,
       password_hash TEXT NOT NULL,
       wallet_balance NUMERIC(14, 2) NOT NULL DEFAULT 0.00,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT;
 
     CREATE TABLE IF NOT EXISTS transactions (
       id SERIAL PRIMARY KEY,
@@ -431,8 +434,9 @@ app.get('/api/catalog', (req, res) => {
 });
 
 app.post('/api/auth/register', async (req, res) => {
-  const cleanName = String(req.body?.fullName || '').trim() || 'Fata User';
+  const cleanName = String(req.body?.fullName || '').trim() || 'Fata Global User';
   const normalizedEmail = String(req.body?.email || '').trim().toLowerCase();
+  const cleanPhone = String(req.body?.phone || '').trim() || null;
   const cleanPass = String(req.body?.password || '').trim();
 
   if (!normalizedEmail || !cleanPass) {
@@ -444,7 +448,7 @@ app.post('/api/auth/register', async (req, res) => {
 
   try {
     const existing = await pool.query(
-      'SELECT id, full_name, email, password_hash, wallet_balance FROM users WHERE email = $1',
+      'SELECT id, full_name, email, phone, password_hash, wallet_balance FROM users WHERE email = $1',
       [normalizedEmail]
     );
     if (existing.rows.length > 0) {
@@ -458,6 +462,7 @@ app.post('/api/auth/register', async (req, res) => {
             id: u.id,
             fullName: u.full_name,
             email: u.email,
+            phone: u.phone,
             walletBalance: Number(u.wallet_balance),
           },
         });
@@ -469,10 +474,10 @@ app.post('/api/auth/register', async (req, res) => {
     }
 
     const created = await pool.query(
-      `INSERT INTO users (full_name, email, password_hash, wallet_balance)
-       VALUES ($1, $2, $3, 0.00)
-       RETURNING id, full_name, email, wallet_balance`,
-      [cleanName, normalizedEmail, hashPassword(cleanPass)]
+      `INSERT INTO users (full_name, email, phone, password_hash, wallet_balance)
+       VALUES ($1, $2, $3, $4, 0.00)
+       RETURNING id, full_name, email, phone, wallet_balance`,
+      [cleanName, normalizedEmail, cleanPhone, hashPassword(cleanPass)]
     );
     const u = created.rows[0];
     const token = signToken({ userId: u.id, email: u.email });
@@ -483,12 +488,13 @@ app.post('/api/auth/register', async (req, res) => {
         id: u.id,
         fullName: u.full_name,
         email: u.email,
+        phone: u.phone,
         walletBalance: Number(u.wallet_balance),
       },
     });
   } catch (err) {
     console.error('Register error:', err);
-    res.status(500).json({ ok: false, error: 'Database error while creating account.' });
+    res.status(500).json({ ok: false, error: `Database error: ${err.message}` });
   }
 });
 
@@ -502,13 +508,13 @@ app.post('/api/auth/login', async (req, res) => {
 
   try {
     const found = await pool.query(
-      'SELECT id, full_name, email, password_hash, wallet_balance FROM users WHERE email = $1',
+      'SELECT id, full_name, email, phone, password_hash, wallet_balance FROM users WHERE email = $1',
       [normalizedEmail]
     );
     if (found.rows.length === 0) {
       return res.status(401).json({
         ok: false,
-        error: 'No account found with this email. Tap Create Account to register.',
+        error: 'No account found with this email. Tap Create account to register.',
       });
     }
     if (!verifyPassword(cleanPass, found.rows[0].password_hash)) {
@@ -523,19 +529,20 @@ app.post('/api/auth/login', async (req, res) => {
         id: u.id,
         fullName: u.full_name,
         email: u.email,
+        phone: u.phone,
         walletBalance: Number(u.wallet_balance),
       },
     });
   } catch (err) {
     console.error('Login error:', err);
-    res.status(500).json({ ok: false, error: 'Database error while logging in.' });
+    res.status(500).json({ ok: false, error: `Database error: ${err.message}` });
   }
 });
 
 app.get('/api/dashboard', authMiddleware, async (req, res) => {
   try {
     const userRes = await pool.query(
-      'SELECT id, full_name, email, wallet_balance FROM users WHERE id = $1',
+      'SELECT id, full_name, email, phone, wallet_balance FROM users WHERE id = $1',
       [req.user.userId]
     );
     if (userRes.rows.length === 0) {
@@ -568,6 +575,7 @@ app.get('/api/dashboard', authMiddleware, async (req, res) => {
         id: u.id,
         fullName: u.full_name,
         email: u.email,
+        phone: u.phone,
         walletBalance: Number(u.wallet_balance),
       },
       spentToday: Number(spentRes.rows[0].spent_today),
